@@ -56,22 +56,9 @@ document.getElementById('fIn').onchange=e=>{
 function clearImg(){imgB64="";document.getElementById('fIn').value="";document.getElementById('prev').style.display='none';}
 function addMsg(t,c){const d=document.createElement('div');d.className='msg '+c;d.innerText=t;const b=document.getElementById('chat');b.appendChild(d);b.scrollTop=b.scrollHeight;}
 
-async function speakJarvis(text){
-  const core=document.getElementById('core'), p=document.getElementById('player');
-  core.className='reactor speaking';
-  const url="https://" + "api.fish.audio" + "/v1/tts";
-  for(const k of KEYS){
-    try{
-      const r=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+k,"Content-Type":"application/json","model":"speech-1.5"},body:JSON.stringify({text,reference_id:VOICE_ID,format:"mp3"})});
-      if(r.ok){
-        const blob=await r.blob();
-        p.src=URL.createObjectURL(blob);
-        p.onended=()=>{core.className='reactor listening';};
-        await p.play();return;
-      }
-    }catch(e){}
-  }
-  const u=new SpeechSynthesisUtterance(text);u.lang="ru-RU";u.pitch=0.8;u.onend=()=>{core.className='reactor listening';};speechSynthesis.speak(u);
+function speakJarvis(text){
+  document.getElementById('core').className='reactor speaking';
+  if(window.AndroidJarvis){ window.AndroidJarvis.speak(text); }
 }
 
 async function processQuery(q, isVoice=false){
