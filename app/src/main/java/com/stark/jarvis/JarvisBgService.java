@@ -2,6 +2,7 @@ package com.stark.jarvis;
 
 import android.app.*;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
 
@@ -18,7 +19,11 @@ public class JarvisBgService extends Service {
                 .setContentText("Голосовой модуль работает в фоновом режиме, сэр.")
                 .setSmallIcon(android.R.drawable.ic_btn_speak_now)
                 .build();
-        startForeground(101, notif);
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(101, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+        } else {
+            startForeground(101, notif);
+        }
         return START_STICKY;
     }
     @Override
