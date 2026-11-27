@@ -89,11 +89,23 @@ async function processQuery(q, isVoice=false){
   else if(low.includes("время")||low.includes("час"))reply="Сейчас "+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+", сэр.";
   else{
     try{
-      const aiUrl="https://" + "text.pollinations.ai" + "/openai";
-      const content=sendImg?[{type:"text",text:"Ты Д.Ж.А.Р.В.И.С. Ответь 1 коротким предложением на «сэр»: "+q},{type:"image_url",image_url:{url:sendImg}}]:"Ты Д.Ж.А.Р.В.И.С., ИИ Тони Старка. Ответь 1 коротким предложением на «сэр»: "+q;
-      const r=await fetch(aiUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"openai",messages:[{role:"user",content}]})});
-      const j=await r.json();
-      reply=j.choices[0].message.content.trim();
+      const endpoints = [
+        {url: "https://pollinations.ai", model: "openai"},
+        {url: "https://pollinations.ai", model: "mistral"},
+        {url: "https://llm7.io", model: "gpt-4o-mini"}
+      ];
+      for(const ep of endpoints){
+        try{
+          const content=sendImg?[{type:"text",text:"Ты Д.Ж.А.Р.В.И.С. Ответь 1 коротким предложением на «сэр»: "+q},{type:"image_url",image_url:{url:sendImg}}]:"Ты Д.Ж.А.Р.В.И.С., ИИ Тони Старка. Ответь 1 коротким предложением на «сэр», не упоминай другие компании: "+q;
+          const r=await fetch(ep.url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:ep.model,messages:[{role:"user",content}]})});
+          if(r.ok){
+            const j=await r.json();
+            const ans=j.choices?.message?.content?.trim();
+            if(ans && !ans.includes("Pollinations")){reply=ans;break;}
+          }
+        }catch(err){}
+      }
+      if(!reply) reply="Повторите запрос, сэр, серверы сейчас обновляются.";
     }catch(e){reply="Канал связи временно перегружен, сэр.";}
   }
   if(!reply.toLowerCase().includes("сэр"))reply=reply.replace(/[.!?]+$/,"")+", сэр.";
