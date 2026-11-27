@@ -1,109 +1,238 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>J.A.R.V.I.S.</title>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>JARVIS v1.1</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}
-body{background:#030712;color:#e0f2fe;height:100vh;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
-.top{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(56,189,248,.2)}
-.title{font-weight:900;letter-spacing:3px;color:#38bdf8;font-size:15px}
-.core-wrap{display:flex;flex-direction:column;align-items:center;padding:14px}
-.reactor{width:115px;height:115px;border-radius:50%;border:3px solid #38bdf8;box-shadow:0 0 30px #0284c7,inset 0 0 22px #38bdf8;display:flex;align-items:center;justify-content:center;animation:pulse 2.4s infinite}
-.reactor.listening{border-color:#4ade80;box-shadow:0 0 35px #22c55e,inset 0 0 22px #4ade80}
-.reactor.speaking{border-color:#facc15;box-shadow:0 0 42px #eab308,inset 0 0 26px #facc15;animation:speak .35s infinite alternate}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-@keyframes speak{from{transform:scale(0.95)}to{transform:scale(1.08)}}
-#chat{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
-.msg{max-width:85%;padding:10px 14px;border-radius:14px;font-size:15px;line-height:1.4}
-.user{align-self:flex-end;background:#0c4a6e;border:1px solid #0284c7;color:#fff}
-.jarvis{align-self:flex-start;background:#0f172a;border:1px solid rgba(56,189,248,.4);color:#bae6fd}
-.preview{display:none;padding:8px 16px;background:#09111e;align-items:center;gap:10px}
-.preview img{height:54px;border-radius:8px;border:1px solid #38bdf8}
-.bar{padding:12px;background:#070d19;border-top:1px solid rgba(56,189,248,.25);display:flex;gap:8px;align-items:center}
-.btn-c{width:46px;height:46px;border-radius:50%;background:#0c4a6e;border:1px solid #38bdf8;color:#38bdf8;font-size:22px;font-weight:bold;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-input[type=text]{flex:1;background:#0f172a;border:1px solid rgba(56,189,248,.35);border-radius:22px;padding:12px 15px;color:#fff;font-size:15px;outline:none}
-.send{padding:12px 16px;border-radius:22px;background:#0284c7;border:none;color:#fff;font-weight:700}
-</style></head><body>
-<div class="top"><div class="title">J.A.R.V.I.S. // OS</div><div style="font-size:12px;color:#4ade80">● МИКРОФОН АКТИВЕН</div></div>
-<div class="core-wrap"><div class="reactor listening" id="core"><div style="width:46px;height:46px;border-radius:50%;background:radial-gradient(#e0f2fe,#0284c7)"></div></div></div>
-<div id="chat"><div class="msg jarvis">Системы готовы. К вашим услугам, сэр.</div></div>
-<div class="preview" id="prev"><img id="pImg"><span style="font-size:13px">Фото готово</span><button onclick="clearImg()" style="margin-left:auto;background:none;border:none;color:#f87171;font-size:18px">✕</button></div>
-<div class="bar">
-  <label class="btn-c">+<input type="file" id="fIn" accept="image/*" hidden></label>
-  <input type="text" id="txt" placeholder="Скажите «Джарвис» или напишите...">
-  <button class="send" onclick="sendText()">➤</button>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(circle at 50% 42%,#101c38 0%,#060b19 55%,#03060e 100%);color:#e2e8f0;height:100vh;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.top-bar{padding:14px 18px 4px;display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:2px;font-size:15px;color:#fff}
+.ver{font-size:10px;padding:2px 6px;border-radius:6px;background:rgba(99,102,241,.2);border:1px solid rgba(129,140,248,.4);color:#a5b4fc}
+.status-pill{font-size:10px;letter-spacing:1px;padding:4px 10px;border-radius:12px;background:rgba(15,23,42,.7);border:1px solid rgba(148,163,184,.25);color:#cbd5e1;display:flex;align-items:center;gap:6px}
+.dot{width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80}
+.greet{padding:4px 18px 8px}
+.greet h1{font-size:24px;font-weight:600;color:#f8fafc;letter-spacing:-0.3px}
+.sub{font-size:10px;letter-spacing:1.2px;color:#94a3b8;margin-top:4px;text-transform:uppercase}
+.hud-area{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:220px}
+canvas#coreCanvas{width:280px;height:280px;max-width:75vw;max-height:75vw}
+.telem{position:absolute;top:6px;font-size:9.5px;line-height:1.55;letter-spacing:.8px;color:#94a3b8;font-family:monospace}
+.t-left{left:18px;text-align:left}
+.t-right{right:18px;text-align:right}
+.telem b{color:#e2e8f0;font-weight:600}
+.hud-bottom-info{width:100%;padding:0 18px;display:flex;justify-content:space-between;align-items:flex-end;margin-top:-18px;z-index:2}
+.w-badge{font-size:10px;color:#94a3b8;letter-spacing:1px}
+.wake-badge{text-align:right;font-size:9px;color:#818cf8;letter-spacing:1px;line-height:1.4}
+.center-prompt{text-align:center;padding:8px 20px 6px;z-index:2}
+.state-tag{font-size:9.5px;letter-spacing:2.5px;color:#94a3b8;text-transform:uppercase;margin-bottom:4px}
+.prompt-title{font-size:16px;font-weight:500;color:#f1f5f9}
+.prompt-sub{font-size:11.5px;color:#64748b;margin-top:3px;min-height:16px}
+#chatView{display:none;flex:1;overflow-y:auto;padding:10px 16px;flex-direction:column;gap:8px}
+.msg{max-width:84%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.4;backdrop-filter:blur(8px)}
+.user{align-self:flex-end;background:rgba(59,130,246,.28);border:1px solid rgba(96,165,250,.45);color:#fff}
+.jarvis{align-self:flex-start;background:rgba(15,23,42,.75);border:1px solid rgba(129,140,248,.35);color:#e0e7ff}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 16px}
+.card{background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.18);border-radius:14px;padding:10px 8px;display:flex;flex-direction:column;gap:6px;cursor:pointer;backdrop-filter:blur(10px)}
+.card:active{transform:scale(0.96);border-color:#818cf8}
+.card-ico{font-size:15px;color:#a5b4fc}
+.card-txt{font-size:10.5px;color:#cbd5e1;line-height:1.25}
+.input-row{display:flex;align-items:center;gap:8px;padding:6px 16px}
+.plus-btn{width:38px;height:38px;border-radius:12px;background:rgba(30,41,59,.85);border:1px solid rgba(129,140,248,.4);color:#a5b4fc;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer}
+.txt-in{flex:1;background:rgba(15,23,42,.8);border:1px solid rgba(148,163,184,.25);border-radius:14px;padding:9px 14px;color:#fff;font-size:13.5px;outline:none}
+.prev-strip{display:none;padding:4px 18px;align-items:center;gap:8px;font-size:11px;color:#a5b4fc}
+.prev-strip img{height:36px;border-radius:6px;border:1px solid #818cf8}
+.nav{padding:8px 14px 14px;display:flex;justify-content:space-around;align-items:center;background:rgba(4,8,20,.9);border-top:1px solid rgba(148,163,184,.12)}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;color:#64748b;cursor:pointer;min-width:52px}
+.nav-item.active{color:#e2e8f0}
+.core-fab{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#a5b4fc,#4f46e5);box-shadow:0 0 24px rgba(99,102,241,.65);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;margin-top:-18px;border:2px solid rgba(255,255,255,.35);cursor:pointer}
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <div class="brand">JARVIS <span class="ver">v1.1</span></div>
+  <div class="status-pill"><span class="dot"></span> ОНЛАЙН • TEXT MODE</div>
 </div>
-<audio id="player"></audio>
-<script>
-const KEYS = [
-  "sk-fish-rxFhWzKUiM3AsCC31ZLC7XhXBtjFCfWSZouE09Mpwt0",
-  "sk-fish-yaKTwrulYzkcicRhQeYrrX8XWFjh6rEskrW_LCsP97Q",
-  "sk-fish-_4aMPGagH1jOmFPnf4adVLBtaHAilaXOJCMksTfabIU",
-  "sk-fish-HZ_P4qZg6B8lBhFeHbfGbx8wAcmCFkMJ4hF2pKhunjo",
-  "sk-fish-O2QYVeqQnRG0IRAolio-R6si56DGy4h-zRJed_xNe6o",
-  "sk-fish-WNh2lmsKHKliuOkSCJs0BM4ow2N9waykO5te_VUWViU",
-  "sk-fish-cdpJPGg7pD6U0ZWGoTk0G4LZAwA48f0B0vF1Zeb9Nr0"
-];
-const VOICE_ID = "4c3eaacc1a0545cdb0295bfddf3e3785";
-const WAKES = ["джарвис","арвис","чарвис","jarvis","сервис"];
-let imgB64="", activeUntil=0;
 
-document.getElementById('fIn').onchange=e=>{
-  const f=e.target.files[0];if(!f)return;
-  const r=new FileReader();
-  r.onload=()=>{imgB64=r.result;document.getElementById('pImg').src=imgB64;document.getElementById('prev').style.display='flex';};
+<div class="greet">
+  <h1>Добрый вечер, сэр.</h1>
+  <div class="sub">ПТ 27 НОЯБ. • АКТАУ • СИСТЕМА ГОТОВА</div>
+</div>
+
+<div class="hud-area" id="homeView">
+  <div class="telem t-left">СВЯЗЬ <b>WI-FI</b><br>ЗАРЯД <b>100%</b><br>ТЕМП. <b>34°</b></div>
+  <div class="telem t-right">CPU <b>18%</b><br>RAM <b>44%</b><br>ЯДРО <b>ACTIVE</b></div>
+  <canvas id="coreCanvas" width="320" height="320"></canvas>
+  <div class="hud-bottom-info">
+    <div class="w-badge">АКТАУ • +6°</div>
+    <div class="wake-badge">РУЧНОЙ РЕЖИМ<br>БЕЗ МИКРОФОНА</div>
+  </div>
+</div>
+
+<div id="chatView"></div>
+
+<div class="center-prompt">
+  <div class="state-tag" id="stateTag">ONLINE • STANDBY</div>
+  <div class="prompt-title" id="lastReply">Системы готовы. Введите команду или загрузите фото</div>
+  <div class="prompt-sub" id="subStatus">Здесь появятся запросы, ответы и статус</div>
+</div>
+
+<div class="cards" id="cardsBar">
+  <div class="card" onclick="quickCmd('Боевой протокол')"><div class="card-ico">⚡</div><div class="card-txt">Быстрые действия</div></div>
+  <div class="card" onclick="quickCmd('Который час?')"><div class="card-ico">🕒</div><div class="card-txt">Рутины и время</div></div>
+  <div class="card" onclick="quickCmd('Статус системы')"><div class="card-ico">📈</div><div class="card-txt">Статус системы</div></div>
+  <div class="card" onclick="document.getElementById('fIn').click()"><div class="card-ico">🌐</div><div class="card-txt">Анализ фото</div></div>
+</div>
+
+<div class="prev-strip" id="prev"><img id="pImg"><span>Фото прикреплено</span><span onclick="clearImg()" style="margin-left:auto;color:#f87171;font-size:15px">✕</span></div>
+
+<div class="input-row">
+  <label class="plus-btn">+<input type="file" id="fIn" accept="image/*" hidden></label>
+  <input class="txt-in" id="txt" placeholder="Введите команду или вопрос...">
+  <div class="plus-btn" onclick="sendText()" style="font-size:15px">➤</div>
+</div>
+
+<div class="nav">
+  <div class="nav-item active" id="tabHome" onclick="switchTab('home')"><span>⌂</span><span>Главная</span></div>
+  <div class="nav-item" id="tabChat" onclick="switchTab('chat')"><span>💬</span><span>Диалог</span></div>
+  <div class="core-fab" onclick="document.getElementById('txt').focus()">✦</div>
+  <div class="nav-item" onclick="quickCmd('Анализ ситуации')"><span>◈</span><span>Сводка</span></div>
+  <div class="nav-item" onclick="quickCmd('Кто тебя создал?')"><span>⊞</span><span>Ядро</span></div>
+</div>
+
+<script>
+let imgB64 = "", coreMode = "idle";
+const canvas = document.getElementById('coreCanvas'), ctx = canvas.getContext('2d');
+const pts = [];
+for (let i = 0; i < 160; i++) {
+  const theta = Math.random() * Math.PI * 2, phi = Math.acos(2 * Math.random() - 1);
+  pts.push({theta, phi, r: 68 + Math.random() * 28, sz: 1 + Math.random() * 2});
+}
+let rot = 0;
+function drawCore() {
+  ctx.clearRect(0, 0, 320, 320);
+  const cx = 160, cy = 160;
+  rot += (coreMode === "speaking" ? 0.035 : 0.009);
+  const glow = ctx.createRadialGradient(cx, cy, 6, cx, cy, 120);
+  if (coreMode === "speaking") {
+    glow.addColorStop(0, "rgba(255,255,255,0.95)");
+    glow.addColorStop(0.25, "rgba(167,139,250,0.65)");
+    glow.addColorStop(0.6, "rgba(79,70,229,0.2)");
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+  } else {
+    glow.addColorStop(0, "rgba(224,231,255,0.9)");
+    glow.addColorStop(0.22, "rgba(129,140,248,0.5)");
+    glow.addColorStop(0.6, "rgba(56,189,248,0.14)");
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+  }
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, 120, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "rgba(165,180,252,0.22)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, 96, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 112, rot, rot + Math.PI * 1.3); ctx.stroke();
+  for (const p of pts) {
+    const a = p.theta + rot;
+    const pulse = coreMode === "speaking" ? Math.sin(Date.now() * 0.015 + p.phi * 5) * 10 : 0;
+    const rad = p.r + pulse;
+    const x = cx + rad * Math.sin(p.phi) * Math.cos(a);
+    const y = cy + rad * Math.cos(p.phi);
+    const z = Math.sin(p.phi) * Math.sin(a);
+    const alpha = 0.25 + (z + 1) * 0.38;
+    ctx.fillStyle = coreMode === "speaking" ? `rgba(224,231,255,${alpha})` : `rgba(165,180,252,${alpha})`;
+    ctx.beginPath(); ctx.arc(x, y, p.sz * (z > 0 ? 1.2 : 0.7), 0, Math.PI * 2); ctx.fill();
+  }
+  requestAnimationFrame(drawCore);
+}
+drawCore();
+function switchTab(t) {
+  document.getElementById('homeView').style.display = t === 'home' ? 'flex' : 'none';
+  document.getElementById('chatView').style.display = t === 'chat' ? 'flex' : 'none';
+  document.getElementById('tabHome').className = 'nav-item' + (t === 'home' ? ' active' : '');
+  document.getElementById('tabChat').className = 'nav-item' + (t === 'chat' ? ' active' : '');
+}
+document.getElementById('fIn').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    imgB64 = r.result;
+    document.getElementById('pImg').src = imgB64;
+    document.getElementById('prev').style.display = 'flex';
+  };
   r.readAsDataURL(f);
 };
-function clearImg(){imgB64="";document.getElementById('fIn').value="";document.getElementById('prev').style.display='none';}
-function addMsg(t,c){const d=document.createElement('div');d.className='msg '+c;d.innerText=t;const b=document.getElementById('chat');b.appendChild(d);b.scrollTop=b.scrollHeight;}
-
-function speakJarvis(text){
-  document.getElementById('core').className='reactor speaking';
-  if(window.AndroidJarvis){ window.AndroidJarvis.speak(text); }
+function clearImg() {
+  imgB64 = "";
+  document.getElementById('fIn').value = "";
+  document.getElementById('prev').style.display = 'none';
 }
-
-async function processQuery(q, isVoice=false){
-  let low=q.toLowerCase();
-  if(isVoice){
-    const hasWake=WAKES.some(w=>low.includes(w));
-    if(!hasWake && Date.now()>activeUntil)return;
-    for(const w of WAKES)if(low.includes(w)){q=low.replace(w,"").trim();break;}
-    if(!q){addMsg("Джарвис","user");addMsg("Да, сэр?","jarvis");activeUntil=Date.now()+15000;speakJarvis("Да, сэр?");return;}
-  }
-  addMsg(imgB64?"[Фото] "+q:q,"user");
-  const sendImg=imgB64;clearImg();
-  let reply="";
-  if(low.includes("кем ты создан")||low.includes("кто тебя создал"))reply="Меня создали и запрограммировали лично вы, сэр.";
-  else if(low.includes("привет")||low.includes("здравствуй")||low.includes("тут")||low.includes("на связи"))reply="К вашим услугам, сэр.";
-  else if(low.includes("боевой")||low.includes("протокол")||low.includes("тревога"))reply="Боевой протокол активирован, сэр.";
-  else if(low.includes("летим")||low.includes("взлетаем"))reply="Маршевые двигатели на полную тягу! Взлетаем, сэр.";
-  else if(low.includes("щит"))reply="Энергетический щит развёрнут на сто процентов, сэр.";
-  else if(low.includes("время")||low.includes("час"))reply="Сейчас "+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+", сэр.";
-  else{
-    try{
+function addMsg(t, c) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + c;
+  d.innerText = t;
+  const b = document.getElementById('chatView');
+  b.appendChild(d);
+  b.scrollTop = b.scrollHeight;
+}
+function speakJarvis(text) {
+  coreMode = "speaking";
+  document.getElementById('stateTag').innerText = "SPEAKING";
+  document.getElementById('lastReply').innerText = text;
+  if (window.AndroidJarvis) { window.AndroidJarvis.speak(text); }
+  setTimeout(() => {
+    if (coreMode === "speaking") {
+      coreMode = "idle";
+      document.getElementById('stateTag').innerText = "ONLINE • STANDBY";
+    }
+  }, 4000);
+}
+async function processQuery(q) {
+  let low = q.toLowerCase();
+  addMsg(imgB64 ? "[Фото] " + q : q, "user");
+  document.getElementById('subStatus').innerText = "Запрос: " + q;
+  const sendImg = imgB64;
+  clearImg();
+  let reply = "";
+  if (low.includes("кем ты создан") || low.includes("кто тебя создал")) reply = "Меня создали и запрограммировали лично вы, сэр.";
+  else if (low.includes("привет") || low.includes("здравствуй") || low.includes("тут") || low.includes("на связи")) reply = "К вашим услугам, сэр.";
+  else if (low.includes("боевой") || low.includes("протокол")) reply = "Боевой протокол активирован, все системы в норме, сэр.";
+  else if (low.includes("статус") || low.includes("диагностика")) reply = "Все модули ядра работают стабильно, связь в норме, сэр.";
+  else if (low.includes("время") || low.includes("час")) reply = "Сейчас " + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + ", сэр.";
+  else {
+    document.getElementById('stateTag').innerText = "PROCESSING...";
+    try {
       const ctrl = new AbortController();
-      setTimeout(() => ctrl.abort(), 3500);
-      const r=await fetch("https://pollinations.ai"+encodeURIComponent("Ты Д.Ж.А.Р.В.И.С. Ответь 1 коротким предложением на сэр: "+q),{signal:ctrl.signal});
-      if(r.ok){
-        const txt=await r.text();
-        if(txt && txt.length < 250 && !txt.includes("Pollinations")) reply=txt.trim();
+      setTimeout(() => ctrl.abort(), 4500);
+      const url = "https://" + "text.pollinations.ai" + "/openai";
+      const content = sendImg
+        ? [{type: "text", text: "Ты Д.Ж.А.Р.В.И.С. Ответь 1 коротким предложением на «сэр»: " + q}, {type: "image_url", image_url: {url: sendImg}}]
+        : "Ты Д.Ж.А.Р.В.И.С., ИИ Тони Старка. Ответь 1 коротким предложением на «сэр»: " + q;
+      const r = await fetch(url, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({model: "openai", messages: [{role: "user", content}]}),
+        signal: ctrl.signal
+      });
+      if (r.ok) {
+        const j = await r.json();
+        const ans = j.choices?.[0]?.message?.content?.trim();
+        if (ans && !ans.includes("Pollinations")) reply = ans;
       }
-    }catch(e){}
-    if(!reply) reply="Системы работают в штатном режиме, сэр.";
+    } catch (e) {}
+    if (!reply) reply = "Системы работают в штатном режиме, сэр.";
   }
-  if(!reply.toLowerCase().includes("сэр"))reply=reply.replace(/[.!?]+$/,"")+", сэр.";
-  addMsg(reply,"jarvis");
-  activeUntil=Date.now()+15000;
+  if (!reply.toLowerCase().includes("сэр")) reply = reply.replace(/[.!?]+$/, "") + ", сэр.";
+  addMsg(reply, "jarvis");
   speakJarvis(reply);
 }
-
-function sendText(){const i=document.getElementById('txt'),v=i.value.trim()||(imgB64?"Что на этом фото?":"");if(!v)return;i.value="";processQuery(v,false);}
-document.getElementById('txt').onkeydown=e=>{if(e.key==='Enter')sendText();};
-
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(SR){
-  const rec=new SR();rec.lang="ru-RU";rec.continuous=true;rec.interimResults=false;
-  rec.onresult=e=>{const t=e.results[e.results.length-1][0].transcript.trim();if(t)processQuery(t,true);};
-  rec.onend=()=>{try{rec.start();}catch(e){}};
-  rec.start();
+function quickCmd(c) { processQuery(c); }
+function sendText() {
+  const i = document.getElementById('txt');
+  const v = i.value.trim() || (imgB64 ? "Проанализируй это фото" : "");
+  if (!v) return;
+  i.value = "";
+  processQuery(v);
 }
-</script></body></html>
+document.getElementById('txt').onkeydown = e => { if (e.key === 'Enter') sendText(); };
+</script>
+</body>
+</html>
