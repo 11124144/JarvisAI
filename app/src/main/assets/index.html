@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>J.A.R.V.I.S.</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}
+body{background:#030712;color:#e0f2fe;height:100vh;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.top{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(56,189,248,.2)}
+.title{font-weight:900;letter-spacing:3px;color:#38bdf8;font-size:15px}
+.core-wrap{display:flex;flex-direction:column;align-items:center;padding:14px}
+.reactor{width:115px;height:115px;border-radius:50%;border:3px solid #38bdf8;box-shadow:0 0 30px #0284c7,inset 0 0 22px #38bdf8;display:flex;align-items:center;justify-content:center;animation:pulse 2.4s infinite}
+.reactor.listening{border-color:#4ade80;box-shadow:0 0 35px #22c55e,inset 0 0 22px #4ade80}
+.reactor.speaking{border-color:#facc15;box-shadow:0 0 42px #eab308,inset 0 0 26px #facc15;animation:speak .35s infinite alternate}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes speak{from{transform:scale(0.95)}to{transform:scale(1.08)}}
+#chat{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:85%;padding:10px 14px;border-radius:14px;font-size:15px;line-height:1.4}
+.user{align-self:flex-end;background:#0c4a6e;border:1px solid #0284c7;color:#fff}
+.jarvis{align-self:flex-start;background:#0f172a;border:1px solid rgba(56,189,248,.4);color:#bae6fd}
+.preview{display:none;padding:8px 16px;background:#09111e;align-items:center;gap:10px}
+.preview img{height:54px;border-radius:8px;border:1px solid #38bdf8}
+.bar{padding:12px;background:#070d19;border-top:1px solid rgba(56,189,248,.25);display:flex;gap:8px;align-items:center}
+.btn-c{width:46px;height:46px;border-radius:50%;background:#0c4a6e;border:1px solid #38bdf8;color:#38bdf8;font-size:22px;font-weight:bold;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+input[type=text]{flex:1;background:#0f172a;border:1px solid rgba(56,189,248,.35);border-radius:22px;padding:12px 15px;color:#fff;font-size:15px;outline:none}
+.send{padding:12px 16px;border-radius:22px;background:#0284c7;border:none;color:#fff;font-weight:700}
+</style></head><body>
+<div class="top"><div class="title">J.A.R.V.I.S. // OS</div><div style="font-size:12px;color:#4ade80">● МИКРОФОН АКТИВЕН</div></div>
+<div class="core-wrap"><div class="reactor listening" id="core"><div style="width:46px;height:46px;border-radius:50%;background:radial-gradient(#e0f2fe,#0284c7)"></div></div></div>
+<div id="chat"><div class="msg jarvis">Системы готовы. К вашим услугам, сэр.</div></div>
+<div class="preview" id="prev"><img id="pImg"><span style="font-size:13px">Фото готово</span><button onclick="clearImg()" style="margin-left:auto;background:none;border:none;color:#f87171;font-size:18px">✕</button></div>
+<div class="bar">
+  <label class="btn-c">+<input type="file" id="fIn" accept="image/*" hidden></label>
+  <input type="text" id="txt" placeholder="Скажите «Джарвис» или напишите...">
+  <button class="send" onclick="sendText()">➤</button>
+</div>
+<audio id="player"></audio>
+<script>
+const KEYS = [
+  "sk-fish-rxFhWzKUiM3AsCC31ZLC7XhXBtjFCfWSZouE09Mpwt0",
+  "sk-fish-yaKTwrulYzkcicRhQeYrrX8XWFjh6rEskrW_LCsP97Q",
+  "sk-fish-_4aMPGagH1jOmFPnf4adVLBtaHAilaXOJCMksTfabIU",
+  "sk-fish-HZ_P4qZg6B8lBhFeHbfGbx8wAcmCFkMJ4hF2pKhunjo",
+  "sk-fish-O2QYVeqQnRG0IRAolio-R6si56DGy4h-zRJed_xNe6o",
+  "sk-fish-WNh2lmsKHKliuOkSCJs0BM4ow2N9waykO5te_VUWViU",
+  "sk-fish-cdpJPGg7pD6U0ZWGoTk0G4LZAwA48f0B0vF1Zeb9Nr0"
+];
+const VOICE_ID = "4c3eaacc1a0545cdb0295bfddf3e3785";
+const WAKES = ["джарвис","арвис","чарвис","jarvis","сервис"];
+let imgB64="", activeUntil=0;
+
+document.getElementById('fIn').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{imgB64=r.result;document.getElementById('pImg').src=imgB64;document.getElementById('prev').style.display='flex';};
+  r.readAsDataURL(f);
+};
+function clearImg(){imgB64="";document.getElementById('fIn').value="";document.getElementById('prev').style.display='none';}
+function addMsg(t,c){const d=document.createElement('div');d.className='msg '+c;d.innerText=t;const b=document.getElementById('chat');b.appendChild(d);b.scrollTop=b.scrollHeight;}
+
+async function speakJarvis(text){
+  const core=document.getElementById('core'), p=document.getElementById('player');
+  core.className='reactor speaking';
+  const url="https://" + "api.fish.audio" + "/v1/tts";
+  for(const k of KEYS){
+    try{
+      const r=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+k,"Content-Type":"application/json","model":"speech-1.5"},body:JSON.stringify({text,reference_id:VOICE_ID,format:"mp3"})});
+      if(r.ok){
+        const blob=await r.blob();
+        p.src=URL.createObjectURL(blob);
+        p.onended=()=>{core.className='reactor listening';};
+        await p.play();return;
+      }
+    }catch(e){}
+  }
+  const u=new SpeechSynthesisUtterance(text);u.lang="ru-RU";u.pitch=0.8;u.onend=()=>{core.className='reactor listening';};speechSynthesis.speak(u);
+}
+
+async function processQuery(q, isVoice=false){
+  let low=q.toLowerCase();
+  if(isVoice){
+    const hasWake=WAKES.some(w=>low.includes(w));
+    if(!hasWake && Date.now()>activeUntil)return;
+    for(const w of WAKES)if(low.includes(w)){q=low.replace(w,"").trim();break;}
+    if(!q){addMsg("Джарвис","user");addMsg("Да, сэр?","jarvis");activeUntil=Date.now()+15000;speakJarvis("Да, сэр?");return;}
+  }
+  addMsg(imgB64?"[Фото] "+q:q,"user");
+  const sendImg=imgB64;clearImg();
+  let reply="";
+  if(low.includes("кем ты создан")||low.includes("кто тебя создал"))reply="Меня создали и запрограммировали лично вы, сэр.";
+  else if(low.includes("время")||low.includes("час"))reply="Сейчас "+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+", сэр.";
+  else{
+    try{
+      const aiUrl="https://" + "text.pollinations.ai" + "/openai";
+      const content=sendImg?[{type:"text",text:"Ты Д.Ж.А.Р.В.И.С. Ответь 1 коротким предложением на «сэр»: "+q},{type:"image_url",image_url:{url:sendImg}}]:"Ты Д.Ж.А.Р.В.И.С., ИИ Тони Старка. Ответь 1 коротким предложением на «сэр»: "+q;
+      const r=await fetch(aiUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"openai",messages:[{role:"user",content}]})});
+      const j=await r.json();
+      reply=j.choices[0].message.content.trim();
+    }catch(e){reply="Канал связи временно перегружен, сэр.";}
+  }
+  if(!reply.toLowerCase().includes("сэр"))reply=reply.replace(/[.!?]+$/,"")+", сэр.";
+  addMsg(reply,"jarvis");
+  activeUntil=Date.now()+15000;
+  speakJarvis(reply);
+}
+
+function sendText(){const i=document.getElementById('txt'),v=i.value.trim()||(imgB64?"Что на этом фото?":"");if(!v)return;i.value="";processQuery(v,false);}
+document.getElementById('txt').onkeydown=e=>{if(e.key==='Enter')sendText();};
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){
+  const rec=new SR();rec.lang="ru-RU";rec.continuous=true;rec.interimResults=false;
+  rec.onresult=e=>{const t=e.results[e.results.length-1][0].transcript.trim();if(t)processQuery(t,true);};
+  rec.onend=()=>{try{rec.start();}catch(e){}};
+  rec.start();
+}
+</script></body></html>
