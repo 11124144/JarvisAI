@@ -51,7 +51,7 @@ canvas#coreCanvas{width:280px;height:280px;max-width:75vw;max-height:75vw}
 <body>
 <div class="top-bar">
   <div class="brand">JARVIS <span class="ver">v1.1</span></div>
-  <div class="status-pill"><span class="dot"></span> ОНЛАЙН • TEXT MODE</div>
+  <div class="status-pill"><span class="dot"></span> ОНЛАЙН • MIC ACTIVE</div>
 </div>
 
 <div class="greet">
@@ -65,7 +65,7 @@ canvas#coreCanvas{width:280px;height:280px;max-width:75vw;max-height:75vw}
   <canvas id="coreCanvas" width="320" height="320"></canvas>
   <div class="hud-bottom-info">
     <div class="w-badge">АКТАУ • +6°</div>
-    <div class="wake-badge">РУЧНОЙ РЕЖИМ<br>БЕЗ МИКРОФОНА</div>
+    <div class="wake-badge">LIVE МИКРОФОН<br>WAKE «ДЖАРВИС»</div>
   </div>
 </div>
 
@@ -95,7 +95,7 @@ canvas#coreCanvas{width:280px;height:280px;max-width:75vw;max-height:75vw}
 <div class="nav">
   <div class="nav-item active" id="tabHome" onclick="switchTab('home')"><span>⌂</span><span>Главная</span></div>
   <div class="nav-item" id="tabChat" onclick="switchTab('chat')"><span>💬</span><span>Диалог</span></div>
-  <div class="core-fab" onclick="document.getElementById('txt').focus()">✦</div>
+  <div class="core-fab" onclick="if(window.AndroidJarvis)window.AndroidJarvis.toggleMic()">🎙️</div>
   <div class="nav-item" onclick="quickCmd('Анализ ситуации')"><span>◈</span><span>Сводка</span></div>
   <div class="nav-item" onclick="quickCmd('Кто тебя создал?')"><span>⊞</span><span>Ядро</span></div>
 </div>
