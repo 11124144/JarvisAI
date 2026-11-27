@@ -57,7 +57,6 @@ public class MainActivity extends Activity {
         setContentView(wv);
         wv.loadUrl("file:///android_asset/index.html");
     }
-
     public class JarvisBridge {
         @JavascriptInterface
         public void toggleMic() {}
@@ -65,7 +64,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void speak(final String text) {
             new Thread(() -> {
-                File f = new File(getCacheDir(), "v6_" + Math.abs(text.hashCode()) + ".mp3");
+                File f = new File(getCacheDir(), "v7_" + Math.abs(text.hashCode()) + ".mp3");
                 if (!f.exists() || f.length() < 400) {
                     for (String k : KEYS) {
                         try {
@@ -80,7 +79,7 @@ public class MainActivity extends Activity {
                             try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
                             if (c.getResponseCode() == 200) {
                                 try (InputStream is = c.getInputStream(); FileOutputStream fos = new FileOutputStream(f)) {
-                                    byte[] buf = new byte;
+                                    byte[] buf = new byte[4096];
                                     int n;
                                     while ((n = is.read(buf)) != -1) fos.write(buf, 0, n);
                                 }
