@@ -76,30 +76,38 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void speak(final String text) {
             new Thread(() -> {
-                File cacheFile = new File(getCacheDir(), "tts_" + Math.abs(text.hashCode()) + ".mp3");
+                File cacheFile = new File(getCacheDir(), "v2_" + Math.abs(text.hashCode()) + ".mp3");
                 if (!cacheFile.exists() || cacheFile.length() < 400) {
+                    String[] models = {"speech-1.5", "speech-1.6", "s1"};
+                    outer:
                     for (String k : KEYS) {
-                        try {
-                            URL url = new URL("https://fish.audio");
-                            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                            conn.setRequestMethod("POST");
-                            conn.setRequestProperty("Authorization", "Bearer " + k);
-                            conn.setRequestProperty("Content-Type", "application/json");
-                            conn.setRequestProperty("model", "speech-1.5");
-                            conn.setConnectTimeout(6000);
-                            conn.setReadTimeout(8000);
-                            conn.setDoOutput(true);
-                            String safeText = text.replace("\"", "");
-                            String body = "{\"text\":\"" + safeText + "\",\"reference_id\":\"4c3eaacc1a0545cdb0295bfddf3e3785\",\"format\":\"mp3\"}";
-                            try (OutputStream os = conn.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
-                            if (conn.getResponseCode() == 200) {
-                                try (InputStream is = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(cacheFile)) {
-                                    byte[] buf = new byte[4096]; int len;
-                                    while ((len = is.read(buf)) != -1) fos.write(buf, 0, len);
+                        for (String m : models) {
+                            try {
+                                URL url = new URL("https://fish.audio");
+                                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                                conn.setRequestMethod("POST");
+                                conn.setRequestProperty("Authorization", "Bearer " + k);
+                                conn.setRequestProperty("Content-Type", "application/json");
+                                conn.setRequestProperty("model", m);
+                                conn.setConnectTimeout(4000);
+                                conn.setReadTimeout(5000);
+                                conn.setDoOutput(true);
+                                String safeText = text.replace("\"", "").replace("\n", " ");
+                                String body = "{\"text\":\"" + safeText + "\",\"reference_id\":\"4c3eaacc1a0545cdb0295bfddf3e3785\",\"format\":\"mp3\"}";
+                                try (OutputStream os = conn.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
+                                int code = conn.getResponseCode();
+                                if (code == 200) {
+                                    try (InputStream is = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(cacheFile)) {
+                                        byte[] buf = new byte[4096];
+                                        int len;
+                                        while ((len = is.read(buf)) != -1) fos.write(buf, 0, len);
+                                    }
+                                    if (cacheFile.length() > 400) break outer;
+                                } else if (code == 401 || code == 402 || code == 429) {
+                                    break;
                                 }
-                                if (cacheFile.length() > 400) break;
-                            }
-                        } catch (Exception ignored) {}
+                            } catch (Exception ignored) {}
+                        }
                     }
                 }
                 runOnUiThread(() -> {

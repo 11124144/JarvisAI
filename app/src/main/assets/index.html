@@ -73,27 +73,22 @@ async function processQuery(q, isVoice=false){
   const sendImg=imgB64;clearImg();
   let reply="";
   if(low.includes("кем ты создан")||low.includes("кто тебя создал"))reply="Меня создали и запрограммировали лично вы, сэр.";
+  else if(low.includes("привет")||low.includes("здравствуй")||low.includes("тут")||low.includes("на связи"))reply="К вашим услугам, сэр.";
+  else if(low.includes("боевой")||low.includes("протокол")||low.includes("тревога"))reply="Боевой протокол активирован, сэр.";
+  else if(low.includes("летим")||low.includes("взлетаем"))reply="Маршевые двигатели на полную тягу! Взлетаем, сэр.";
+  else if(low.includes("щит"))reply="Энергетический щит развёрнут на сто процентов, сэр.";
   else if(low.includes("время")||low.includes("час"))reply="Сейчас "+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+", сэр.";
   else{
     try{
-      const endpoints = [
-        {url: "https://pollinations.ai", model: "openai"},
-        {url: "https://pollinations.ai", model: "mistral"},
-        {url: "https://llm7.io", model: "gpt-4o-mini"}
-      ];
-      for(const ep of endpoints){
-        try{
-          const content=sendImg?[{type:"text",text:"Ты Д.Ж.А.Р.В.И.С. Ответь 1 коротким предложением на «сэр»: "+q},{type:"image_url",image_url:{url:sendImg}}]:"Ты Д.Ж.А.Р.В.И.С., ИИ Тони Старка. Ответь 1 коротким предложением на «сэр», не упоминай другие компании: "+q;
-          const r=await fetch(ep.url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:ep.model,messages:[{role:"user",content}]})});
-          if(r.ok){
-            const j=await r.json();
-            const ans=j.choices?.message?.content?.trim();
-            if(ans && !ans.includes("Pollinations")){reply=ans;break;}
-          }
-        }catch(err){}
+      const ctrl = new AbortController();
+      setTimeout(() => ctrl.abort(), 3500);
+      const r=await fetch("https://pollinations.ai"+encodeURIComponent("Ты Д.Ж.А.Р.В.И.С. Ответь 1 коротким предложением на сэр: "+q),{signal:ctrl.signal});
+      if(r.ok){
+        const txt=await r.text();
+        if(txt && txt.length < 250 && !txt.includes("Pollinations")) reply=txt.trim();
       }
-      if(!reply) reply="Повторите запрос, сэр, серверы сейчас обновляются.";
-    }catch(e){reply="Канал связи временно перегружен, сэр.";}
+    }catch(e){}
+    if(!reply) reply="Системы работают в штатном режиме, сэр.";
   }
   if(!reply.toLowerCase().includes("сэр"))reply=reply.replace(/[.!?]+$/,"")+", сэр.";
   addMsg(reply,"jarvis");
