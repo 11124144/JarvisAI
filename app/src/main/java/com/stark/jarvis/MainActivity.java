@@ -230,3 +230,84 @@ public class MainActivity extends Activity {
         }
     }
 }
+    private void recognizeWav(byte[] pcm) {
+        try {
+            URL url = new URL("https://google.com");
+            HttpURLConnection c = (HttpURLConnection) url.openConnection();
+            c.setRequestMethod("POST");
+            c.setRequestProperty("Content-Type", "audio/l16; rate=16000;");
+            c.setDoOutput(true);
+            try (OutputStream os = c.getOutputStream()) { os.write(pcm); }
+            if (c.getResponseCode() == 200) {
+                BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
+                String line, best = "";
+                while ((line = br.readLine()) != null) {
+                    int idx = line.indexOf("\"transcript\":\"");
+                    if (idx != -1) {
+                        int end = line.indexOf("\"", idx + 14);
+                        if (end > idx) { best = line.substring(idx + 14, end); break; }
+                    }
+                }
+                if (!best.isEmpty()) {
+                    final String heard = best.replace("'", "");
+                    runOnUiThread(() -> wv.evaluateJavascript("onVoiceHeard('" + heard + "');", null));
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
+    public class JarvisBridge {
+        @JavascriptInterface
+        public void speak(final String text) {
+            new Thread(() -> {
+                isSpeaking = true;
+                File f = new File(getCacheDir(), "fa_" + Math.abs(text.hashCode()) + ".mp3");
+                if (!f.exists() || f.length() < 400) {
+                    String[] models = {"s1", "speech-1.6", "speech-1.5"};
+                    outer:
+                    for (String k : KEYS) {
+                        for (String m : models) {
+                            try {
+                                HttpURLConnection c = (HttpURLConnection) new URL("https://fish.audio" + "/v1/tts").openConnection();
+                                c.setRequestMethod("POST");
+                                c.setRequestProperty("Authorization", "Bearer " + k);
+                                c.setRequestProperty("Content-Type", "application/json");
+                                c.setRequestProperty("model", m);
+                                c.setDoOutput(true);
+                                String body = "{\"text\":\"" + text.replace("\"", "") + "\",\"reference_id\":\"4c3eaacc1a0545cdb0295bfddf3e3785\",\"format\":\"mp3\"}";
+                                try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
+                                if (c.getResponseCode() == 200) {
+                                    try (InputStream is = c.getInputStream(); FileOutputStream fos = new FileOutputStream(f)) {
+                                        int b;
+                                        while ((b = is.read()) != -1) fos.write(b);
+                                    }
+                                    if (f.length() > 400) break outer;
+                                }
+                            } catch (Exception ignored) {}
+                        }
+                    }
+                }
+                runOnUiThread(() -> {
+                    try {
+                        if (f.exists() && f.length() > 400) {
+                            if (mp != null) mp.release();
+                            mp = new MediaPlayer();
+                            mp.setDataSource(f.getAbsolutePath());
+                            mp.setOnCompletionListener(m -> isSpeaking = false);
+                            mp.prepare();
+                            mp.start();
+                        } else { isSpeaking = false; }
+                    } catch (Exception e) { isSpeaking = false; }
+                });
+            }).start();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req == 100 && filePathCallback != null) {
+            filePathCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            filePathCallback = null;
+        }
+    }
+}
