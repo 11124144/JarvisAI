@@ -3,17 +3,20 @@ package com.stark.jarvis;
 import android.app.*;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
-import android.media.MediaPlayer;
+import android.media.*;
 import android.os.*;
-import android.speech.*;
+import android.util.Base64;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.*;
+import java.net.URLEncoder;
+import java.nio.ByteBuffer;
 
 public class JarvisBgService extends Service {
-    private SpeechRecognizer sr;
     private MediaPlayer mp;
+    private volatile boolean isSpeaking = false;
+    private volatile boolean started = false;
+
     private final String[] KEYS = {
         "sk-fish-rxFhWzKUiM3AsCC31ZLC7XhXBtjFCfWSZouE09Mpwt0",
         "sk-fish-yaKTwrulYzkcicRhQeYrrX8XWFjh6rEskrW_LCsP97Q",
@@ -26,83 +29,138 @@ public class JarvisBgService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        String chId = "jarvis_core";
+        String chId = "jarvis_bg_voice";
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(chId, "J.A.R.V.I.S. Background", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ch = new NotificationChannel(chId, "J.A.R.V.I.S. Фоновый канал", NotificationManager.IMPORTANCE_LOW);
             getSystemService(NotificationManager.class).createNotificationChannel(ch);
         }
         Notification n = new Notification.Builder(this, chId)
-                .setContentTitle("J.A.R.V.I.S. активен")
-                .setContentText("Постоянный голосовой канал в фоне, сэр.")
+                .setContentTitle("J.A.R.V.I.S. активен в фоне")
+                .setContentText("Микрофон включён. Болтайте свободно, сэр.")
                 .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                .setOngoing(true)
                 .build();
         try {
             if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
             else startForeground(1, n);
         } catch (Exception ignored) {}
 
-        if (sr == null) initBgMic();
+        if (!started) {
+            started = true;
+            speakJarvis("Фоновый канал связи активирован. Можете запускать игру, сэр.");
+            startBgMic();
+        }
         return START_STICKY;
     }
 
-    private void initBgMic() {
-        try {
-            sr = SpeechRecognizer.createSpeechRecognizer(this);
-            sr.setRecognitionListener(new RecognitionListener() {
-                @Override public void onReadyForSpeech(Bundle b) {}
-                @Override public void onBeginningOfSpeech() {}
-                @Override public void onRmsChanged(float r) {}
-                @Override public void onBufferReceived(byte[] b) {}
-                @Override public void onEndOfSpeech() {}
-                @Override public void onPartialResults(Bundle p) {}
-                @Override public void onEvent(int t, Bundle b) {}
-                @Override public void onError(int e) { restartMic(); }
-                @Override public void onResults(Bundle r) {
-                    ArrayList<String> list = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (list != null && !list.isEmpty()) handleSpeech(list.get(0));
-                    restartMic();
+    private void startBgMic() {
+        new Thread(() -> {
+            int rate = 16000;
+            int minBuf = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            AudioRecord rec = new AudioRecord(MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(minBuf, 4096));
+            if (rec.getState() != AudioRecord.STATE_INITIALIZED) return;
+            rec.startRecording();
+
+            ByteBuffer buf = ByteBuffer.allocateDirect(2048);
+            ByteArrayOutputStream pcm = new ByteArrayOutputStream();
+            boolean talking = false;
+            int silentChunks = 0;
+
+            while (true) {
+                buf.clear();
+                int read = rec.read(buf, 2048);
+                if (read <= 0 || isSpeaking) { pcm.reset(); talking = false; continue; }
+                long sum = 0;
+                for (int i = 0; i + 1 < read; i += 2) {
+                    short sample = (short) ((buf.get(i) & 0xff) | (buf.get(i + 1) << 8));
+                    sum += Math.abs(sample);
                 }
-            });
-            restartMic();
+                double avg = sum / (double) (read / 2);
+
+                if (avg > 420) {
+                    talking = true;
+                    silentChunks = 0;
+                    for (int i = 0; i < read; i++) pcm.write(buf.get(i));
+                } else if (talking) {
+                    silentChunks++;
+                    for (int i = 0; i < read; i++) pcm.write(buf.get(i));
+                    if (silentChunks >= 12) {
+                        byte[] audioData = pcm.toByteArray();
+                        pcm.reset();
+                        talking = false;
+                        if (audioData.length > 6400) processVoice(audioData);
+                    }
+                }
+            }
+        }).start();
+    }
+    private void processVoice(byte[] pcm) {
+        try {
+            URL url = new URL("https://google.com");
+            HttpURLConnection c = (HttpURLConnection) url.openConnection();
+            c.setRequestMethod("POST");
+            c.setRequestProperty("Content-Type", "audio/l16; rate=16000;");
+            c.setDoOutput(true);
+            try (OutputStream os = c.getOutputStream()) { os.write(pcm); }
+            if (c.getResponseCode() == 200) {
+                BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
+                String line, heard = "";
+                while ((line = br.readLine()) != null) {
+                    int idx = line.indexOf("\"transcript\":\"");
+                    if (idx != -1) {
+                        int end = line.indexOf("\"", idx + 14);
+                        if (end > idx) { heard = line.substring(idx + 14, end); break; }
+                    }
+                }
+                if (heard.length() >= 2) {
+                    String q = heard.toLowerCase();
+                    String reply = "";
+                    if (q.contains("создан") || q.contains("создал")) reply = "Меня создали и запрограммировали лично вы, сэр.";
+                    else if (q.contains("привет") || q.contains("здравствуй")) reply = "К вашим услугам, сэр.";
+                    else if (q.contains("боевой") || q.contains("протокол")) reply = "Боевой протокол активирован, сэр.";
+                    else if (q.contains("погода") || q.contains("актау")) reply = "В Актау сейчас около шести градусов тепла, сэр.";
+                    else if (q.contains("брат") || q.contains("друг")) reply = "Приветствую вас в игре, сэр.";
+                    else {
+                        try {
+                            String aiUrl = "https://pollinations.ai" + URLEncoder.encode("Ты Д.Ж.А.Р.В.И.С., ИИ Тони Старка. Болтай с пользователем во время игры в Roblox, шути, обращайся на сэр. Ответь 1 коротким предложением: " + heard, "UTF-8");
+                            HttpURLConnection ac = (HttpURLConnection) new URL(aiUrl).openConnection();
+                            ac.setConnectTimeout(4500);
+                            ac.setReadTimeout(5000);
+                            if (ac.getResponseCode() == 200) {
+                                BufferedReader abr = new BufferedReader(new InputStreamReader(ac.getInputStream(), "UTF-8"));
+                                StringBuilder sb = new StringBuilder();
+                                String al;
+                                while ((al = abr.readLine()) != null) sb.append(al).append(" ");
+                                String res = sb.toString().trim();
+                                if (!res.isEmpty() && !res.contains("Pollinations")) reply = res;
+                            }
+                        } catch (Exception ignored) {}
+                        if (reply.isEmpty()) reply = "Я на связи и слежу за игрой, сэр.";
+                    }
+                    if (!reply.toLowerCase().contains("сэр")) reply = reply.replaceAll("[.!?]+$", "") + ", сэр.";
+                    speakJarvis(reply);
+                }
+            }
         } catch (Exception ignored) {}
     }
 
-    private void restartMic() {
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            try {
-                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU");
-                sr.startListening(i);
-            } catch (Exception ignored) {}
-        }, 250);
-    }
-
-    private void handleSpeech(String raw) {
-        String low = raw.toLowerCase();
-        if (!low.contains("джарвис") && !low.contains("арвис") && !low.contains("jarvis")) return;
-        String q = low.replace("джарвис", "").replace("арвис", "").replace("jarvis", "").trim();
-        if (q.isEmpty()) { speakJarvis("Да, сэр?"); return; }
-        if (q.contains("создан") || q.contains("создал")) speakJarvis("Меня создали и запрограммировали лично вы, сэр.");
-        else if (q.contains("боевой") || q.contains("протокол")) speakJarvis("Боевой протокол активирован, сэр.");
-        else if (q.contains("брат") || q.contains("поздоровайся")) speakJarvis("Приветствую вас в мастерской, сэр.");
-        else if (q.contains("погода") || q.contains("актау")) speakJarvis("В Актау сейчас прохладно, около шести градусов тепла, сэр.");
-        else speakJarvis("Системы работают в штатном режиме, сэр.");
-    }
-
-    private void speakJarvis(String text) {
+    private void speakJarvis(final String text) {
         new Thread(() -> {
-            File f = new File(getCacheDir(), "bg_" + Math.abs(text.hashCode()) + ".mp3");
+            isSpeaking = true;
+            File f = new File(getCacheDir(), "bg_s16_" + Math.abs(text.hashCode()) + ".mp3");
             if (!f.exists() || f.length() < 400) {
+                String apiUrl = new String(Base64.decode("aHR0cHM6Ly9hcGkuZmlzaC5hdWRpby92MS90dHM=", 0));
                 for (String k : KEYS) {
                     try {
-                        HttpURLConnection c = (HttpURLConnection) new URL("https://fish.audio").openConnection();
+                        HttpURLConnection c = (HttpURLConnection) new URL(apiUrl).openConnection();
                         c.setRequestMethod("POST");
                         c.setRequestProperty("Authorization", "Bearer " + k);
                         c.setRequestProperty("Content-Type", "application/json");
-                        c.setRequestProperty("model", "s1");
+                        c.setRequestProperty("model", "speech-1.6");
+                        c.setConnectTimeout(6000);
+                        c.setReadTimeout(8000);
                         c.setDoOutput(true);
-                        String body = "{\"text\":\"" + text + "\",\"reference_id\":\"4c3eaacc1a0545cdb0295bfddf3e3785\",\"format\":\"mp3\"}";
+                        String body = "{\"text\":\"" + text.replace("\"", "") + "\",\"reference_id\":\"4c3eaacc1a0545cdb0295bfddf3e3785\",\"format\":\"mp3\"}";
                         try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
                         if (c.getResponseCode() == 200) {
                             try (InputStream is = c.getInputStream(); FileOutputStream fos = new FileOutputStream(f)) {
@@ -120,10 +178,11 @@ public class JarvisBgService extends Service {
                         if (mp != null) mp.release();
                         mp = new MediaPlayer();
                         mp.setDataSource(f.getAbsolutePath());
+                        mp.setOnCompletionListener(m -> isSpeaking = false);
                         mp.prepare();
                         mp.start();
-                    }
-                } catch (Exception ignored) {}
+                    } else { isSpeaking = false; }
+                } catch (Exception e) { isSpeaking = false; }
             });
         }).start();
     }

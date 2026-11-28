@@ -53,13 +53,13 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS}, 1);
         } else {
-            startDirectMic();
+            Intent sv = new Intent(this, JarvisBgService.class); if (Build.VERSION.SDK_INT >= 26) startForegroundService(sv); else startService(sv);
         }
     }
 
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startDirectMic();
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) Intent sv = new Intent(this, JarvisBgService.class); if (Build.VERSION.SDK_INT >= 26) startForegroundService(sv); else startService(sv);
     }
 
     private void startDirectMic() {
