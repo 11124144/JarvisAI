@@ -8,6 +8,8 @@ import android.media.*;
 import android.net.Uri;
 import android.os.*;
 import android.webkit.*;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -16,6 +18,7 @@ import java.nio.ByteBuffer;
 public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private MediaPlayer mp;
+    private TextToSpeech tts;
     private WebView wv;
     private volatile boolean isSpeaking = false;
 
@@ -32,6 +35,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        tts = new TextToSpeech(this, s -> { if (s == TextToSpeech.SUCCESS) { tts.setLanguage(new Locale("ru", "RU")); tts.setPitch(0.85f); } });
         wv = new WebView(this);
         WebSettings s = wv.getSettings();
         s.setJavaScriptEnabled(true);
@@ -141,7 +145,7 @@ public class MainActivity extends Activity {
                     for (String k : KEYS) {
                         for (String m : models) {
                             try {
-                                HttpURLConnection c = (HttpURLConnection) new URL("https://fish.audio" + "/v1/tts").openConnection();
+                                HttpURLConnection c = (HttpURLConnection) new URL(new String(android.util.Base64.decode("aHR0cHM6Ly9hcGkuZmlzaC5hdWRpby92MS90dHM=", 0))).openConnection();
                                 c.setRequestMethod("POST");
                                 c.setRequestProperty("Authorization", "Bearer " + k);
                                 c.setRequestProperty("Content-Type", "application/json");
@@ -169,7 +173,7 @@ public class MainActivity extends Activity {
                             mp.setOnCompletionListener(m -> isSpeaking = false);
                             mp.prepare();
                             mp.start();
-                        } else { isSpeaking = false; }
+                        } else { isSpeaking = false; if (tts != null) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "j"); }
                     } catch (Exception e) { isSpeaking = false; }
                 });
             }).start();
