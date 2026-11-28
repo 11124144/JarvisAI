@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         public void speak(final String text) {
             new Thread(() -> {
                 isSpeaking = true;
-                File f = new File(getCacheDir(), "fa_" + Math.abs(text.hashCode()) + ".mp3");
+                File f = new File(getCacheDir(), "jarvis_ok_" + Math.abs(text.hashCode()) + ".mp3");
                 if (!f.exists() || f.length() < 400) {
                     String[] models = {"s1", "speech-1.6", "speech-1.5"};
                     outer:
@@ -170,7 +170,7 @@ public class MainActivity extends Activity {
                             mp.setOnCompletionListener(m -> isSpeaking = false);
                             mp.prepare();
                             mp.start();
-                        } else { isSpeaking = false; if (tts != null) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "j"); }
+                        } else { isSpeaking = false; if (tts != null) wv.evaluateJavascript("document.getElementById('subStatus').innerText='MP3 не загружен (код: " + code + ")';", null); }
                     } catch (Exception e) { isSpeaking = false; }
                 });
             }).start();
