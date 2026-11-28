@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
                     runOnUiThread(() -> wv.evaluateJavascript("onVoiceHeard('" + heard + "');", null));
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) { final String err = e.toString(); runOnUiThread(() -> wv.evaluateJavascript("document.getElementById('subStatus').innerText='Err: " + err.replace("'","") + "';", null)); }
     }
 
     public class JarvisBridge {
@@ -154,12 +154,10 @@ public class MainActivity extends Activity {
                                 String body = "{\"text\":\"" + text.replace("\"", "") + "\",\"reference_id\":\"4c3eaacc1a0545cdb0295bfddf3e3785\",\"format\":\"mp3\"}";
                                 try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
                                 if (c.getResponseCode() == 200) {
-                                    try (InputStream is = c.getInputStream(); FileOutputStream fos = new FileOutputStream(f)) {
-                                        byte[] buf = new byte[4096]; int b; while ((b = is.read(buf)) != -1) fos.write(buf, 0, b);
-                                    }
+                                    try (InputStream is = c.getInputStream(); FileOutputStream fos = new FileOutputStream(f)) { is.transferTo(fos); }
                                     if (f.length() > 400) break outer;
                                 }
-                            } catch (Exception ignored) {}
+                            } catch (Exception e) { final String err = e.toString(); runOnUiThread(() -> wv.evaluateJavascript("document.getElementById('subStatus').innerText='Err: " + err.replace("'","") + "';", null)); }
                         }
                     }
                 }
