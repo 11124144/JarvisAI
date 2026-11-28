@@ -113,7 +113,7 @@ async function processQuery(q){
     document.getElementById('stateTag').innerText="PROCESSING...";
     try{
       const ctrl=new AbortController();setTimeout(()=>ctrl.abort(),4500);
-      const r=await fetch("https://pollinations.ai"+encodeURIComponent("Ты Д.Ж.А.Р.В.И.С. Ответь 1 коротким предложением на сэр: "+q),{signal:ctrl.signal});
+      let r; try { r=await fetch("http://127.0.0"+encodeURIComponent(q),{signal:ctrl.signal}); if(!r.ok) throw 1; } catch(e) { r=await fetch("https://pollinations.ai"+encodeURIComponent("Ты Д.Ж.А.Р.В.И.С., ИИ Тони Старка. Ответь строго по теме вопроса, 1 коротким предложением на сэр: "+q),{signal:ctrl.signal}); }
       if(r.ok){const txt=await r.text();if(txt&&txt.length<250&&!txt.includes("Pollinations"))reply=txt.trim();}
     }catch(e){}
     if(!reply)reply="Системы работают в штатном режиме, сэр.";
