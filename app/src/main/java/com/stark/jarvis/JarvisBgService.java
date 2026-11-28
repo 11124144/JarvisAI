@@ -147,7 +147,7 @@ public class JarvisBgService extends Service {
     private void speakJarvis(final String text) {
         new Thread(() -> {
             isSpeaking = true;
-            File f = new File(getCacheDir(), "bg_v1_clean_" + Math.abs(text.hashCode()) + ".mp3");
+            File f = new File(getCacheDir(), "bg_v16_clean_" + Math.abs(text.hashCode()) + ".mp3");
             if (!f.exists() || f.length() < 400) {
                 String apiUrl = new String(Base64.decode("aHR0cHM6Ly9hcGkuZmlzaC5hdWRpby92MS90dHM=", 0));
                 for (String k : KEYS) {
@@ -156,7 +156,7 @@ public class JarvisBgService extends Service {
                         c.setRequestMethod("POST");
                         c.setRequestProperty("Authorization", "Bearer " + k);
                         c.setRequestProperty("Content-Type", "application/json");
-                        c.setRequestProperty("model", "speech-1.5");
+                        c.setRequestProperty("model", "speech-1.6");
                         c.setConnectTimeout(6000);
                         c.setReadTimeout(8000);
                         c.setDoOutput(true);

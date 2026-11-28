@@ -93,11 +93,11 @@ public class MainActivity extends Activity {
         public void speak(final String text) {
             new Thread(() -> {
                 isSpeaking = true;
-                File f = new File(getCacheDir(), "jarvis_dub_v1_clean_" + Math.abs(text.hashCode()) + ".mp3");
+                File f = new File(getCacheDir(), "jarvis_dub_v16_clean_" + Math.abs(text.hashCode()) + ".mp3");
                 String lastErr = "нет ответа";
                 if (!f.exists() || f.length() < 400) {
                     String apiUrl = new String(Base64.decode("aHR0cHM6Ly9hcGkuZmlzaC5hdWRpby92MS90dHM=", 0));
-                    String[] models = {"speech-1.5", "speech-1.5", "speech-1.5"};
+                    String[] models = {"speech-1.6", "speech-1.6", "speech-1.6"};
                     outer:
                     for (String k : KEYS) {
                         for (String m : models) {
