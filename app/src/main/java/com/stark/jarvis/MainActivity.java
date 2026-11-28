@@ -155,8 +155,7 @@ public class MainActivity extends Activity {
                                 try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
                                 if (c.getResponseCode() == 200) {
                                     try (InputStream is = c.getInputStream(); FileOutputStream fos = new FileOutputStream(f)) {
-                                        int b;
-                                        while ((b = is.read()) != -1) fos.write(b);
+                                        byte[] buf = new byte[4096]; int b; while ((b = is.read(buf)) != -1) fos.write(buf, 0, b);
                                     }
                                     if (f.length() > 400) break outer;
                                 }
