@@ -9,21 +9,16 @@ body{background:radial-gradient(circle at 50% 42%,#101c38 0%,#060b19 55%,#03060e
 .ver{font-size:10px;padding:2px 6px;border-radius:6px;background:rgba(99,102,241,.2);border:1px solid rgba(129,140,248,.4);color:#a5b4fc}
 .status-pill{font-size:10px;letter-spacing:1px;padding:4px 10px;border-radius:12px;background:rgba(15,23,42,.7);border:1px solid rgba(148,163,184,.25);color:#cbd5e1;display:flex;align-items:center;gap:6px}
 .dot{width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80}
-.greet{padding:4px 18px 8px}
-.greet h1{font-size:24px;font-weight:600;color:#f8fafc}
+.greet{padding:4px 18px 8px}.greet h1{font-size:24px;font-weight:600;color:#f8fafc}
 .sub{font-size:10px;letter-spacing:1.2px;color:#94a3b8;margin-top:4px;text-transform:uppercase}
 .hud-area{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:220px}
 canvas#coreCanvas{width:280px;height:280px;max-width:75vw;max-height:75vw}
 .telem{position:absolute;top:6px;font-size:9.5px;line-height:1.55;letter-spacing:.8px;color:#94a3b8;font-family:monospace}
-.t-left{left:18px;text-align:left}.t-right{right:18px;text-align:right}
-.telem b{color:#e2e8f0}
+.t-left{left:18px;text-align:left}.t-right{right:18px;text-align:right}.telem b{color:#e2e8f0}
 .hud-bottom-info{width:100%;padding:0 18px;display:flex;justify-content:space-between;align-items:flex-end;margin-top:-18px;z-index:2}
-.w-badge{font-size:10px;color:#94a3b8;letter-spacing:1px}
-.wake-badge{text-align:right;font-size:9px;color:#818cf8;letter-spacing:1px;line-height:1.4}
-.center-prompt{text-align:center;padding:8px 20px 6px;z-index:2}
-.state-tag{font-size:9.5px;letter-spacing:2.5px;color:#94a3b8;text-transform:uppercase;margin-bottom:4px}
-.prompt-title{font-size:16px;font-weight:500;color:#f1f5f9}
-.prompt-sub{font-size:11.5px;color:#64748b;margin-top:3px;min-height:16px}
+.w-badge{font-size:10px;color:#94a3b8;letter-spacing:1px}.wake-badge{text-align:right;font-size:9px;color:#818cf8;letter-spacing:1px;line-height:1.4}
+.center-prompt{text-align:center;padding:8px 20px 6px;z-index:2}.state-tag{font-size:9.5px;letter-spacing:2.5px;color:#94a3b8;text-transform:uppercase;margin-bottom:4px}
+.prompt-title{font-size:16px;font-weight:500;color:#f1f5f9}.prompt-sub{font-size:11.5px;color:#64748b;margin-top:3px;min-height:16px}
 #chatView{display:none;flex:1;overflow-y:auto;padding:10px 16px;flex-direction:column;gap:8px}
 .msg{max-width:84%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.4}
 .user{align-self:flex-end;background:rgba(59,130,246,.28);border:1px solid rgba(96,165,250,.45);color:#fff}
@@ -34,11 +29,9 @@ canvas#coreCanvas{width:280px;height:280px;max-width:75vw;max-height:75vw}
 .input-row{display:flex;align-items:center;gap:8px;padding:6px 16px}
 .plus-btn{width:38px;height:38px;border-radius:12px;background:rgba(30,41,59,.85);border:1px solid rgba(129,140,248,.4);color:#a5b4fc;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .txt-in{flex:1;background:rgba(15,23,42,.8);border:1px solid rgba(148,163,184,.25);border-radius:14px;padding:9px 14px;color:#fff;font-size:13.5px;outline:none}
-.prev-strip{display:none;padding:4px 18px;align-items:center;gap:8px;font-size:11px;color:#a5b4fc}
-.prev-strip img{height:36px;border-radius:6px;border:1px solid #818cf8}
+.prev-strip{display:none;padding:4px 18px;align-items:center;gap:8px;font-size:11px;color:#a5b4fc}.prev-strip img{height:36px;border-radius:6px;border:1px solid #818cf8}
 .nav{padding:8px 14px 14px;display:flex;justify-content:space-around;align-items:center;background:rgba(4,8,20,.9);border-top:1px solid rgba(148,163,184,.12)}
-.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;color:#64748b;min-width:52px}
-.nav-item.active{color:#e2e8f0}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;color:#64748b;min-width:52px}.nav-item.active{color:#e2e8f0}
 .core-fab{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#a5b4fc,#4f46e5);box-shadow:0 0 24px rgba(99,102,241,.65);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;margin-top:-18px;border:2px solid rgba(255,255,255,.35)}
 </style></head>
 <body>
@@ -76,7 +69,7 @@ canvas#coreCanvas{width:280px;height:280px;max-width:75vw;max-height:75vw}
   <div class="nav-item" onclick="quickCmd('Кто тебя создал?')"><span>⊞</span><span>Ядро</span></div>
 </div>
 <script>
-let imgB64="", coreMode="idle";
+let imgB64="", coreMode="idle", activeUntil=0;
 const canvas=document.getElementById('coreCanvas'), ctx=canvas.getContext('2d'), nodes=[];
 for(let lat=-60;lat<=60;lat+=20){const phi=lat*Math.PI/180;for(let lon=0;lon<360;lon+=24)nodes.push({phi,theta:lon*Math.PI/180,b:Math.random()>0.65});}
 for(let i=0;i<90;i++)nodes.push({phi:Math.acos(2*Math.random()-1)-Math.PI/2,theta:Math.random()*6.28,b:true,in:true});
@@ -107,6 +100,7 @@ document.getElementById('fIn').onchange=e=>{const f=e.target.files;if(!f)return;
 function clearImg(){imgB64="";document.getElementById('fIn').value="";document.getElementById('prev').style.display='none';}
 function addMsg(t,c){const d=document.createElement('div');d.className='msg '+c;d.innerText=t;const b=document.getElementById('chatView');b.appendChild(d);b.scrollTop=b.scrollHeight;}
 function speakJarvis(text){coreMode="speaking";document.getElementById('stateTag').innerText="SPEAKING";document.getElementById('lastReply').innerText=text;if(window.AndroidJarvis)window.AndroidJarvis.speak(text);setTimeout(()=>{if(coreMode==="speaking"){coreMode="idle";document.getElementById('stateTag').innerText="ONLINE • STANDBY";}},4000);}
+function onVoiceHeard(t){let l=t.toLowerCase();document.getElementById('subStatus').innerText='Услышано: '+t;if(!l.includes('джарвис')&&!l.includes('арвис')&&Date.now()>activeUntil)return;let q=l.replace('джарвис','').replace('арвис','').trim();activeUntil=Date.now()+18000;processQuery(q||'Привет');}
 async function processQuery(q){
   let low=q.toLowerCase();addMsg(imgB64?"[Фото] "+q:q,"user");document.getElementById('subStatus').innerText="Запрос: "+q;const sendImg=imgB64;clearImg();let reply="";
   if(low.includes("создан")||low.includes("создал"))reply="Меня создали и запрограммировали лично вы, сэр.";

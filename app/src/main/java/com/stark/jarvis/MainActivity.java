@@ -6,17 +6,19 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
-import android.os.Build;
-import android.os.Bundle;
+import android.os.*;
+import android.speech.*;
 import android.webkit.*;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
 
 public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private MediaPlayer mp;
     private WebView wv;
+    private SpeechRecognizer sr;
 
     private final String[] KEYS = {
         "sk-fish-rxFhWzKUiM3AsCC31ZLC7XhXBtjFCfWSZouE09Mpwt0",
@@ -47,25 +49,51 @@ public class MainActivity extends Activity {
         });
         setContentView(wv);
         wv.loadUrl("file:///android_asset/index.html");
-
         if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS}, 1);
-        } else {
-            startBg();
-        }
+        } else startAll();
     }
 
     @Override
-    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
-        startBg();
-    }
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) { startAll(); }
 
-    private void startBg() {
+    private void startAll() {
         try {
             Intent sv = new Intent(this, JarvisBgService.class);
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(sv);
             else startService(sv);
         } catch (Exception ignored) {}
+        try {
+            if (!SpeechRecognizer.isRecognitionAvailable(this)) return;
+            sr = SpeechRecognizer.createSpeechRecognizer(this);
+            sr.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle b) {}
+                @Override public void onBeginningOfSpeech() {}
+                @Override public void onRmsChanged(float r) {}
+                @Override public void onBufferReceived(byte[] b) {}
+                @Override public void onEndOfSpeech() {}
+                @Override public void onPartialResults(Bundle p) {}
+                @Override public void onEvent(int t, Bundle b) {}
+                @Override public void onError(int e) { loopMic(); }
+                @Override public void onResults(Bundle r) {
+                    ArrayList<String> list = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (list != null && !list.isEmpty()) wv.evaluateJavascript("onVoiceHeard('" + list.get(0).replace("'", "") + "');", null);
+                    loopMic();
+                }
+            });
+            loopMic();
+        } catch (Exception ignored) {}
+    }
+
+    private void loopMic() {
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            try {
+                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU");
+                sr.startListening(i);
+            } catch (Exception ignored) {}
+        }, 200);
     }
 
     public class JarvisBridge {
@@ -73,7 +101,6 @@ public class MainActivity extends Activity {
         public void speak(final String text) {
             new Thread(() -> {
                 File f = new File(getCacheDir(), "fa_" + Math.abs(text.hashCode()) + ".mp3");
-                int lastCode = 0;
                 if (!f.exists() || f.length() < 400) {
                     String[] models = {"s1", "speech-1.6", "speech-1.5"};
                     outer:
@@ -85,26 +112,20 @@ public class MainActivity extends Activity {
                                 c.setRequestProperty("Authorization", "Bearer " + k);
                                 c.setRequestProperty("Content-Type", "application/json");
                                 c.setRequestProperty("model", m);
-                                c.setConnectTimeout(6000);
-                                c.setReadTimeout(8000);
                                 c.setDoOutput(true);
                                 String body = "{\"text\":\"" + text.replace("\"", "") + "\",\"reference_id\":\"4c3eaacc1a0545cdb0295bfddf3e3785\",\"format\":\"mp3\"}";
                                 try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
-                                lastCode = c.getResponseCode();
-                                if (lastCode == 200) {
+                                if (c.getResponseCode() == 200) {
                                     try (InputStream is = c.getInputStream(); FileOutputStream fos = new FileOutputStream(f)) {
                                         int b;
                                         while ((b = is.read()) != -1) fos.write(b);
                                     }
                                     if (f.length() > 400) break outer;
-                                } else if (lastCode == 401 || lastCode == 402) {
-                                    break;
                                 }
                             } catch (Exception ignored) {}
                         }
                     }
                 }
-                final int codeShow = lastCode;
                 runOnUiThread(() -> {
                     try {
                         if (f.exists() && f.length() > 400) {
@@ -113,8 +134,6 @@ public class MainActivity extends Activity {
                             mp.setDataSource(f.getAbsolutePath());
                             mp.prepare();
                             mp.start();
-                        } else {
-                            wv.evaluateJavascript("document.getElementById('subStatus').innerText='Fish Audio код: " + codeShow + "';", null);
                         }
                     } catch (Exception ignored) {}
                 });
