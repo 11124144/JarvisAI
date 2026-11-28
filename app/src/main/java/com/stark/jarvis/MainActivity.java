@@ -177,7 +177,7 @@ public class MainActivity extends Activity {
                             mp.setDataSource(f.getAbsolutePath());
                             mp.setOnCompletionListener(m -> isSpeaking = false);
                             mp.prepare();
-                            mp.start();
+                            mp.start(); wv.evaluateJavascript("document.getElementById('subStatus').innerText='ГОЛОС ДЖАРВИСА (" + f.length() + " байт)';", null);
                         } else {
                             isSpeaking = false;
                             wv.evaluateJavascript("document.getElementById('subStatus').innerText='Ошибка звука: " + statusMsg + "';", null);
