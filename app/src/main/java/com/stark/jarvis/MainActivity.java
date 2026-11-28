@@ -7,9 +7,8 @@ import android.content.pm.PackageManager;
 import android.media.*;
 import android.net.Uri;
 import android.os.*;
+import android.util.Base64;
 import android.webkit.*;
-import android.speech.tts.TextToSpeech;
-import java.util.Locale;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -18,7 +17,6 @@ import java.nio.ByteBuffer;
 public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private MediaPlayer mp;
-    private TextToSpeech tts;
     private WebView wv;
     private volatile boolean isSpeaking = false;
 
@@ -35,7 +33,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        tts = new TextToSpeech(this, s -> { if (s == TextToSpeech.SUCCESS) { tts.setLanguage(new Locale("ru", "RU")); tts.setPitch(0.85f); } });
         wv = new WebView(this);
         WebSettings s = wv.getSettings();
         s.setJavaScriptEnabled(true);
@@ -130,7 +127,7 @@ public class MainActivity extends Activity {
                     runOnUiThread(() -> wv.evaluateJavascript("onVoiceHeard('" + heard + "');", null));
                 }
             }
-        } catch (Exception e) { final String err = e.toString(); runOnUiThread(() -> wv.evaluateJavascript("document.getElementById('subStatus').innerText='Err: " + err.replace("'","") + "';", null)); }
+        } catch (Exception ignored) {}
     }
 
     public class JarvisBridge {
@@ -138,29 +135,40 @@ public class MainActivity extends Activity {
         public void speak(final String text) {
             new Thread(() -> {
                 isSpeaking = true;
-                File f = new File(getCacheDir(), "jarvis_ok_" + Math.abs(text.hashCode()) + ".mp3");
+                File f = new File(getCacheDir(), "jarvis_dub_" + Math.abs(text.hashCode()) + ".mp3");
+                String lastErr = "нет ответа";
                 if (!f.exists() || f.length() < 400) {
+                    String apiUrl = new String(Base64.decode("aHR0cHM6Ly9hcGkuZmlzaC5hdWRpby92MS90dHM=", 0));
                     String[] models = {"s1", "speech-1.6", "speech-1.5"};
                     outer:
                     for (String k : KEYS) {
                         for (String m : models) {
                             try {
-                                HttpURLConnection c = (HttpURLConnection) new URL(new String(android.util.Base64.decode("aHR0cHM6Ly9hcGkuZmlzaC5hdWRpby92MS90dHM=", 0))).openConnection();
+                                HttpURLConnection c = (HttpURLConnection) new URL(apiUrl).openConnection();
                                 c.setRequestMethod("POST");
                                 c.setRequestProperty("Authorization", "Bearer " + k);
                                 c.setRequestProperty("Content-Type", "application/json");
                                 c.setRequestProperty("model", m);
+                                c.setConnectTimeout(6000);
+                                c.setReadTimeout(8000);
                                 c.setDoOutput(true);
                                 String body = "{\"text\":\"" + text.replace("\"", "") + "\",\"reference_id\":\"4c3eaacc1a0545cdb0295bfddf3e3785\",\"format\":\"mp3\"}";
                                 try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
-                                if (c.getResponseCode() == 200) {
-                                    try (InputStream is = c.getInputStream(); FileOutputStream fos = new FileOutputStream(f)) { is.transferTo(fos); }
+                                int code = c.getResponseCode();
+                                lastErr = "HTTP " + code;
+                                if (code == 200) {
+                                    try (InputStream is = c.getInputStream(); FileOutputStream fos = new FileOutputStream(f)) {
+                                        is.transferTo(fos);
+                                    }
                                     if (f.length() > 400) break outer;
                                 }
-                            } catch (Exception e) { final String err = e.toString(); runOnUiThread(() -> wv.evaluateJavascript("document.getElementById('subStatus').innerText='Err: " + err.replace("'","") + "';", null)); }
+                            } catch (Exception e) {
+                                lastErr = e.getClass().getSimpleName();
+                            }
                         }
                     }
                 }
+                final String statusMsg = lastErr;
                 runOnUiThread(() -> {
                     try {
                         if (f.exists() && f.length() > 400) {
@@ -170,8 +178,14 @@ public class MainActivity extends Activity {
                             mp.setOnCompletionListener(m -> isSpeaking = false);
                             mp.prepare();
                             mp.start();
-                        } else { isSpeaking = false; if (tts != null) wv.evaluateJavascript("document.getElementById('subStatus').innerText='MP3 не загружен';", null); }
-                    } catch (Exception e) { isSpeaking = false; }
+                        } else {
+                            isSpeaking = false;
+                            wv.evaluateJavascript("document.getElementById('subStatus').innerText='Ошибка звука: " + statusMsg + "';", null);
+                        }
+                    } catch (Exception e) {
+                        isSpeaking = false;
+                        wv.evaluateJavascript("document.getElementById('subStatus').innerText='Ошибка плеера: " + e.getClass().getSimpleName() + "';", null);
+                    }
                 });
             }).start();
         }
