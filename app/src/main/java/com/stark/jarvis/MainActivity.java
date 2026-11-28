@@ -170,7 +170,7 @@ public class MainActivity extends Activity {
                             mp.setOnCompletionListener(m -> isSpeaking = false);
                             mp.prepare();
                             mp.start();
-                        } else { isSpeaking = false; if (tts != null) wv.evaluateJavascript("document.getElementById('subStatus').innerText='MP3 не загружен (код: " + code + ")';", null); }
+                        } else { isSpeaking = false; if (tts != null) wv.evaluateJavascript("document.getElementById('subStatus').innerText='MP3 не загружен';", null); }
                     } catch (Exception e) { isSpeaking = false; }
                 });
             }).start();
