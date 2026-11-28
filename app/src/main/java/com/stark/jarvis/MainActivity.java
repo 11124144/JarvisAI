@@ -1,21 +1,21 @@
 package com.stark.jarvis;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
-import android.speech.tts.TextToSpeech;
 import android.webkit.*;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.Locale;
 
 public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private MediaPlayer mp;
-    private TextToSpeech tts;
     private WebView wv;
 
     private final String[] KEYS = {
@@ -31,15 +31,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        try {
-            tts = new TextToSpeech(this, s -> {
-                if (s == TextToSpeech.SUCCESS) {
-                    tts.setLanguage(new Locale("ru", "RU"));
-                    tts.setPitch(0.85f);
-                }
-            });
-        } catch (Exception ignored) {}
-
         wv = new WebView(this);
         WebSettings s = wv.getSettings();
         s.setJavaScriptEnabled(true);
@@ -56,38 +47,64 @@ public class MainActivity extends Activity {
         });
         setContentView(wv);
         wv.loadUrl("file:///android_asset/index.html");
-    }
-    public class JarvisBridge {
-        @JavascriptInterface
-        public void toggleMic() {}
 
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS}, 1);
+        } else {
+            startBg();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        startBg();
+    }
+
+    private void startBg() {
+        try {
+            Intent sv = new Intent(this, JarvisBgService.class);
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(sv);
+            else startService(sv);
+        } catch (Exception ignored) {}
+    }
+
+    public class JarvisBridge {
         @JavascriptInterface
         public void speak(final String text) {
             new Thread(() -> {
-                File f = new File(getCacheDir(), "v7_" + Math.abs(text.hashCode()) + ".mp3");
+                File f = new File(getCacheDir(), "fa_" + Math.abs(text.hashCode()) + ".mp3");
+                int lastCode = 0;
                 if (!f.exists() || f.length() < 400) {
+                    String[] models = {"s1", "speech-1.6", "speech-1.5"};
+                    outer:
                     for (String k : KEYS) {
-                        try {
-                            HttpURLConnection c = (HttpURLConnection) new URL("https://fish.audio").openConnection();
-                            c.setRequestMethod("POST");
-                            c.setRequestProperty("Authorization", "Bearer " + k);
-                            c.setRequestProperty("Content-Type", "application/json");
-                            c.setRequestProperty("model", "speech-1.5");
-                            c.setConnectTimeout(5000);
-                            c.setDoOutput(true);
-                            String body = "{\"text\":\"" + text.replace("\"", "") + "\",\"reference_id\":\"4c3eaacc1a0545cdb0295bfddf3e3785\",\"format\":\"mp3\"}";
-                            try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
-                            if (c.getResponseCode() == 200) {
-                                try (InputStream is = c.getInputStream(); FileOutputStream fos = new FileOutputStream(f)) {
-                                    byte[] buf = new byte[4096];
-                                    int n;
-                                    while ((n = is.read(buf)) != -1) fos.write(buf, 0, n);
+                        for (String m : models) {
+                            try {
+                                HttpURLConnection c = (HttpURLConnection) new URL("https://fish.audio").openConnection();
+                                c.setRequestMethod("POST");
+                                c.setRequestProperty("Authorization", "Bearer " + k);
+                                c.setRequestProperty("Content-Type", "application/json");
+                                c.setRequestProperty("model", m);
+                                c.setConnectTimeout(6000);
+                                c.setReadTimeout(8000);
+                                c.setDoOutput(true);
+                                String body = "{\"text\":\"" + text.replace("\"", "") + "\",\"reference_id\":\"4c3eaacc1a0545cdb0295bfddf3e3785\",\"format\":\"mp3\"}";
+                                try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
+                                lastCode = c.getResponseCode();
+                                if (lastCode == 200) {
+                                    try (InputStream is = c.getInputStream(); FileOutputStream fos = new FileOutputStream(f)) {
+                                        int b;
+                                        while ((b = is.read()) != -1) fos.write(b);
+                                    }
+                                    if (f.length() > 400) break outer;
+                                } else if (lastCode == 401 || lastCode == 402) {
+                                    break;
                                 }
-                                if (f.length() > 400) break;
-                            }
-                        } catch (Exception ignored) {}
+                            } catch (Exception ignored) {}
+                        }
                     }
                 }
+                final int codeShow = lastCode;
                 runOnUiThread(() -> {
                     try {
                         if (f.exists() && f.length() > 400) {
@@ -96,12 +113,10 @@ public class MainActivity extends Activity {
                             mp.setDataSource(f.getAbsolutePath());
                             mp.prepare();
                             mp.start();
-                        } else if (tts != null) {
-                            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "j");
+                        } else {
+                            wv.evaluateJavascript("document.getElementById('subStatus').innerText='Fish Audio код: " + codeShow + "';", null);
                         }
-                    } catch (Exception e) {
-                        if (tts != null) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "j");
-                    }
+                    } catch (Exception ignored) {}
                 });
             }).start();
         }
