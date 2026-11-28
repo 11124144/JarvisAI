@@ -62,48 +62,6 @@ public class MainActivity extends Activity {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) Intent sv = new Intent(this, JarvisBgService.class); if (Build.VERSION.SDK_INT >= 26) startForegroundService(sv); else startService(sv);
     }
 
-    private void startDirectMic() {
-        new Thread(() -> {
-            int rate = 16000;
-            int minBuf = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-            AudioRecord rec = new AudioRecord(MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(minBuf, 4096));
-            if (rec.getState() != AudioRecord.STATE_INITIALIZED) return;
-            rec.startRecording();
-            runOnUiThread(() -> wv.evaluateJavascript("document.getElementById('stateTag').innerText='МИКРОФОН АКТИВЕН';", null));
-
-            ByteBuffer buf = ByteBuffer.allocateDirect(2048);
-            ByteArrayOutputStream pcm = new ByteArrayOutputStream();
-            boolean talking = false;
-            int silentChunks = 0;
-
-            while (true) {
-                buf.clear();
-                int read = rec.read(buf, 2048);
-                if (read <= 0 || isSpeaking) { pcm.reset(); talking = false; continue; }
-                long sum = 0;
-                for (int i = 0; i + 1 < read; i += 2) {
-                    short sample = (short) ((buf.get(i) & 0xff) | (buf.get(i + 1) << 8));
-                    sum += Math.abs(sample);
-                }
-                double avg = sum / (double) (read / 2);
-
-                if (avg > 450) {
-                    talking = true;
-                    silentChunks = 0;
-                    for (int i = 0; i < read; i++) pcm.write(buf.get(i));
-                } else if (talking) {
-                    silentChunks++;
-                    for (int i = 0; i < read; i++) pcm.write(buf.get(i));
-                    if (silentChunks >= 12) {
-                        byte[] audioData = pcm.toByteArray();
-                        pcm.reset();
-                        talking = false;
-                        if (audioData.length > 6400) recognizeWav(audioData);
-                    }
-                }
-            }
-        }).start();
-    }
     private void recognizeWav(byte[] pcm) {
         try {
             URL url = new URL("https://google.com");
