@@ -4,21 +4,20 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.media.MediaPlayer;
+import android.media.*;
 import android.net.Uri;
 import android.os.*;
-import android.speech.*;
 import android.webkit.*;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.ArrayList;
+import java.nio.ByteBuffer;
 
 public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private MediaPlayer mp;
     private WebView wv;
-    private SpeechRecognizer sr;
+    private volatile boolean isSpeaking = false;
 
     private final String[] KEYS = {
         "sk-fish-rxFhWzKUiM3AsCC31ZLC7XhXBtjFCfWSZouE09Mpwt0",
@@ -49,187 +48,61 @@ public class MainActivity extends Activity {
         });
         setContentView(wv);
         wv.loadUrl("file:///android_asset/index.html");
+
         if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS}, 1);
-        } else startAll();
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int req, String[] perms, int[] res) { startAll(); }
-
-    private void startAll() {
-        try {
-            Intent sv = new Intent(this, JarvisBgService.class);
-            if (Build.VERSION.SDK_INT >= 26) startForegroundService(sv);
-            else startService(sv);
-        } catch (Exception ignored) {}
-        try {
-            if (!SpeechRecognizer.isRecognitionAvailable(this)) return;
-            sr = SpeechRecognizer.createSpeechRecognizer(this);
-            sr.setRecognitionListener(new RecognitionListener() {
-                @Override public void onReadyForSpeech(Bundle b) {}
-                @Override public void onBeginningOfSpeech() {}
-                @Override public void onRmsChanged(float r) {}
-                @Override public void onBufferReceived(byte[] b) {}
-                @Override public void onEndOfSpeech() {}
-                @Override public void onPartialResults(Bundle p) {}
-                @Override public void onEvent(int t, Bundle b) {}
-                @Override public void onError(int e) { loopMic(); }
-                @Override public void onResults(Bundle r) {
-                    ArrayList<String> list = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (list != null && !list.isEmpty()) wv.evaluateJavascript("onVoiceHeard('" + list.get(0).replace("'", "") + "');", null);
-                    loopMic();
-                }
-            });
-            loopMic();
-        } catch (Exception ignored) {}
-    }
-
-    private void loopMic() {
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            try {
-                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU");
-                sr.startListening(i);
-            } catch (Exception ignored) {}
-        }, 200);
-    }
-
-    public class JarvisBridge {
-        @JavascriptInterface
-        public void speak(final String text) {
-            new Thread(() -> {
-                File f = new File(getCacheDir(), "fa_" + Math.abs(text.hashCode()) + ".mp3");
-                if (!f.exists() || f.length() < 400) {
-                    String[] models = {"s1", "speech-1.6", "speech-1.5"};
-                    outer:
-                    for (String k : KEYS) {
-                        for (String m : models) {
-                            try {
-                                HttpURLConnection c = (HttpURLConnection) new URL("https://fish.audio").openConnection();
-                                c.setRequestMethod("POST");
-                                c.setRequestProperty("Authorization", "Bearer " + k);
-                                c.setRequestProperty("Content-Type", "application/json");
-                                c.setRequestProperty("model", m);
-                                c.setDoOutput(true);
-                                String body = "{\"text\":\"" + text.replace("\"", "") + "\",\"reference_id\":\"4c3eaacc1a0545cdb0295bfddf3e3785\",\"format\":\"mp3\"}";
-                                try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
-                                if (c.getResponseCode() == 200) {
-                                    try (InputStream is = c.getInputStream(); FileOutputStream fos = new FileOutputStream(f)) {
-                                        int b;
-                                        while ((b = is.read()) != -1) fos.write(b);
-                                    }
-                                    if (f.length() > 400) break outer;
-                                }
-                            } catch (Exception ignored) {}
-                        }
-                    }
-                }
-                runOnUiThread(() -> {
-                    try {
-                        if (f.exists() && f.length() > 400) {
-                            if (mp != null) mp.release();
-                            mp = new MediaPlayer();
-                            mp.setDataSource(f.getAbsolutePath());
-                            mp.prepare();
-                            mp.start();
-                        }
-                    } catch (Exception ignored) {}
-                });
-            }).start();
+        } else {
+            startDirectMic();
         }
     }
 
     @Override
-    protected void onActivityResult(int req, int res, Intent data) {
-        if (req == 100 && filePathCallback != null) {
-            filePathCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
-            filePathCallback = null;
-        }
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startDirectMic();
     }
-}
-    private void recognizeWav(byte[] pcm) {
-        try {
-            URL url = new URL("https://google.com");
-            HttpURLConnection c = (HttpURLConnection) url.openConnection();
-            c.setRequestMethod("POST");
-            c.setRequestProperty("Content-Type", "audio/l16; rate=16000;");
-            c.setDoOutput(true);
-            try (OutputStream os = c.getOutputStream()) { os.write(pcm); }
-            if (c.getResponseCode() == 200) {
-                BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-                String line, best = "";
-                while ((line = br.readLine()) != null) {
-                    int idx = line.indexOf("\"transcript\":\"");
-                    if (idx != -1) {
-                        int end = line.indexOf("\"", idx + 14);
-                        if (end > idx) { best = line.substring(idx + 14, end); break; }
-                    }
+
+    private void startDirectMic() {
+        new Thread(() -> {
+            int rate = 16000;
+            int minBuf = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            AudioRecord rec = new AudioRecord(MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(minBuf, 4096));
+            if (rec.getState() != AudioRecord.STATE_INITIALIZED) return;
+            rec.startRecording();
+            runOnUiThread(() -> wv.evaluateJavascript("document.getElementById('stateTag').innerText='МИКРОФОН АКТИВЕН';", null));
+
+            ByteBuffer buf = ByteBuffer.allocateDirect(2048);
+            ByteArrayOutputStream pcm = new ByteArrayOutputStream();
+            boolean talking = false;
+            int silentChunks = 0;
+
+            while (true) {
+                buf.clear();
+                int read = rec.read(buf, 2048);
+                if (read <= 0 || isSpeaking) { pcm.reset(); talking = false; continue; }
+                long sum = 0;
+                for (int i = 0; i + 1 < read; i += 2) {
+                    short sample = (short) ((buf.get(i) & 0xff) | (buf.get(i + 1) << 8));
+                    sum += Math.abs(sample);
                 }
-                if (!best.isEmpty()) {
-                    final String heard = best.replace("'", "");
-                    runOnUiThread(() -> wv.evaluateJavascript("onVoiceHeard('" + heard + "');", null));
+                double avg = sum / (double) (read / 2);
+
+                if (avg > 450) {
+                    talking = true;
+                    silentChunks = 0;
+                    for (int i = 0; i < read; i++) pcm.write(buf.get(i));
+                } else if (talking) {
+                    silentChunks++;
+                    for (int i = 0; i < read; i++) pcm.write(buf.get(i));
+                    if (silentChunks >= 12) {
+                        byte[] audioData = pcm.toByteArray();
+                        pcm.reset();
+                        talking = false;
+                        if (audioData.length > 6400) recognizeWav(audioData);
+                    }
                 }
             }
-        } catch (Exception ignored) {}
+        }).start();
     }
-
-    public class JarvisBridge {
-        @JavascriptInterface
-        public void speak(final String text) {
-            new Thread(() -> {
-                isSpeaking = true;
-                File f = new File(getCacheDir(), "fa_" + Math.abs(text.hashCode()) + ".mp3");
-                if (!f.exists() || f.length() < 400) {
-                    String[] models = {"s1", "speech-1.6", "speech-1.5"};
-                    outer:
-                    for (String k : KEYS) {
-                        for (String m : models) {
-                            try {
-                                HttpURLConnection c = (HttpURLConnection) new URL("https://fish.audio" + "/v1/tts").openConnection();
-                                c.setRequestMethod("POST");
-                                c.setRequestProperty("Authorization", "Bearer " + k);
-                                c.setRequestProperty("Content-Type", "application/json");
-                                c.setRequestProperty("model", m);
-                                c.setDoOutput(true);
-                                String body = "{\"text\":\"" + text.replace("\"", "") + "\",\"reference_id\":\"4c3eaacc1a0545cdb0295bfddf3e3785\",\"format\":\"mp3\"}";
-                                try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
-                                if (c.getResponseCode() == 200) {
-                                    try (InputStream is = c.getInputStream(); FileOutputStream fos = new FileOutputStream(f)) {
-                                        int b;
-                                        while ((b = is.read()) != -1) fos.write(b);
-                                    }
-                                    if (f.length() > 400) break outer;
-                                }
-                            } catch (Exception ignored) {}
-                        }
-                    }
-                }
-                runOnUiThread(() -> {
-                    try {
-                        if (f.exists() && f.length() > 400) {
-                            if (mp != null) mp.release();
-                            mp = new MediaPlayer();
-                            mp.setDataSource(f.getAbsolutePath());
-                            mp.setOnCompletionListener(m -> isSpeaking = false);
-                            mp.prepare();
-                            mp.start();
-                        } else { isSpeaking = false; }
-                    } catch (Exception e) { isSpeaking = false; }
-                });
-            }).start();
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int req, int res, Intent data) {
-        if (req == 100 && filePathCallback != null) {
-            filePathCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
-            filePathCallback = null;
-        }
-    }
-}
     private void recognizeWav(byte[] pcm) {
         try {
             URL url = new URL("https://google.com");
