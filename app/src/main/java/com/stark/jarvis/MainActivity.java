@@ -93,11 +93,11 @@ public class MainActivity extends Activity {
         public void speak(final String text) {
             new Thread(() -> {
                 isSpeaking = true;
-                File f = new File(getCacheDir(), "jarvis_dub_" + Math.abs(text.hashCode()) + ".mp3");
+                File f = new File(getCacheDir(), "jarvis_dub_v1_clean_" + Math.abs(text.hashCode()) + ".mp3");
                 String lastErr = "нет ответа";
                 if (!f.exists() || f.length() < 400) {
                     String apiUrl = new String(Base64.decode("aHR0cHM6Ly9hcGkuZmlzaC5hdWRpby92MS90dHM=", 0));
-                    String[] models = {"s1", "speech-1.6", "speech-1.5"};
+                    String[] models = {"speech-1.5", "speech-1.5", "speech-1.5"};
                     outer:
                     for (String k : KEYS) {
                         for (String m : models) {
@@ -110,7 +110,7 @@ public class MainActivity extends Activity {
                                 c.setConnectTimeout(6000);
                                 c.setReadTimeout(8000);
                                 c.setDoOutput(true);
-                                String body = "{\"text\":\"" + text.replace("\"", "") + "\",\"reference_id\":\"7c1a7dc37829497593ab4db29eed387c\",\"format\":\"mp3\"}";
+                                String body = "{\"text\":\"" + text.replace("\"", "") + "\",\"reference_id\":\"4c3eaacc1a0545cdb0295bfddf3e3785\",\"format\":\"mp3\"}";
                                 try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
                                 int code = c.getResponseCode();
                                 lastErr = "HTTP " + code;
