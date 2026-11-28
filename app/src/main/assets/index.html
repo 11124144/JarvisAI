@@ -1,11 +1,8 @@
 <!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>JARVIS v1.1</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 body{background:radial-gradient(circle at 50% 42%,#101c38 0%,#060b19 55%,#03060e 100%);color:#e2e8f0;height:100vh;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
 .top-bar{padding:14px 18px 4px;display:flex;justify-content:space-between;align-items:center}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:2px;font-size:15px;color:#fff}
@@ -13,14 +10,13 @@ body{background:radial-gradient(circle at 50% 42%,#101c38 0%,#060b19 55%,#03060e
 .status-pill{font-size:10px;letter-spacing:1px;padding:4px 10px;border-radius:12px;background:rgba(15,23,42,.7);border:1px solid rgba(148,163,184,.25);color:#cbd5e1;display:flex;align-items:center;gap:6px}
 .dot{width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80}
 .greet{padding:4px 18px 8px}
-.greet h1{font-size:24px;font-weight:600;color:#f8fafc;letter-spacing:-0.3px}
+.greet h1{font-size:24px;font-weight:600;color:#f8fafc}
 .sub{font-size:10px;letter-spacing:1.2px;color:#94a3b8;margin-top:4px;text-transform:uppercase}
 .hud-area{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:220px}
 canvas#coreCanvas{width:280px;height:280px;max-width:75vw;max-height:75vw}
 .telem{position:absolute;top:6px;font-size:9.5px;line-height:1.55;letter-spacing:.8px;color:#94a3b8;font-family:monospace}
-.t-left{left:18px;text-align:left}
-.t-right{right:18px;text-align:right}
-.telem b{color:#e2e8f0;font-weight:600}
+.t-left{left:18px;text-align:left}.t-right{right:18px;text-align:right}
+.telem b{color:#e2e8f0}
 .hud-bottom-info{width:100%;padding:0 18px;display:flex;justify-content:space-between;align-items:flex-end;margin-top:-18px;z-index:2}
 .w-badge{font-size:10px;color:#94a3b8;letter-spacing:1px}
 .wake-badge{text-align:right;font-size:9px;color:#818cf8;letter-spacing:1px;line-height:1.4}
@@ -29,236 +25,109 @@ canvas#coreCanvas{width:280px;height:280px;max-width:75vw;max-height:75vw}
 .prompt-title{font-size:16px;font-weight:500;color:#f1f5f9}
 .prompt-sub{font-size:11.5px;color:#64748b;margin-top:3px;min-height:16px}
 #chatView{display:none;flex:1;overflow-y:auto;padding:10px 16px;flex-direction:column;gap:8px}
-.msg{max-width:84%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.4;backdrop-filter:blur(8px)}
+.msg{max-width:84%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.4}
 .user{align-self:flex-end;background:rgba(59,130,246,.28);border:1px solid rgba(96,165,250,.45);color:#fff}
 .jarvis{align-self:flex-start;background:rgba(15,23,42,.75);border:1px solid rgba(129,140,248,.35);color:#e0e7ff}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 16px}
-.card{background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.18);border-radius:14px;padding:10px 8px;display:flex;flex-direction:column;gap:6px;cursor:pointer;backdrop-filter:blur(10px)}
-.card:active{transform:scale(0.96);border-color:#818cf8}
-.card-ico{font-size:15px;color:#a5b4fc}
-.card-txt{font-size:10.5px;color:#cbd5e1;line-height:1.25}
+.card{background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.18);border-radius:14px;padding:10px 8px;display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.card-ico{font-size:15px;color:#a5b4fc}.card-txt{font-size:10.5px;color:#cbd5e1;line-height:1.25}
 .input-row{display:flex;align-items:center;gap:8px;padding:6px 16px}
-.plus-btn{width:38px;height:38px;border-radius:12px;background:rgba(30,41,59,.85);border:1px solid rgba(129,140,248,.4);color:#a5b4fc;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer}
+.plus-btn{width:38px;height:38px;border-radius:12px;background:rgba(30,41,59,.85);border:1px solid rgba(129,140,248,.4);color:#a5b4fc;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .txt-in{flex:1;background:rgba(15,23,42,.8);border:1px solid rgba(148,163,184,.25);border-radius:14px;padding:9px 14px;color:#fff;font-size:13.5px;outline:none}
 .prev-strip{display:none;padding:4px 18px;align-items:center;gap:8px;font-size:11px;color:#a5b4fc}
 .prev-strip img{height:36px;border-radius:6px;border:1px solid #818cf8}
 .nav{padding:8px 14px 14px;display:flex;justify-content:space-around;align-items:center;background:rgba(4,8,20,.9);border-top:1px solid rgba(148,163,184,.12)}
-.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;color:#64748b;cursor:pointer;min-width:52px}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;color:#64748b;min-width:52px}
 .nav-item.active{color:#e2e8f0}
-.core-fab{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#a5b4fc,#4f46e5);box-shadow:0 0 24px rgba(99,102,241,.65);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;margin-top:-18px;border:2px solid rgba(255,255,255,.35);cursor:pointer}
-</style>
-</head>
+.core-fab{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#a5b4fc,#4f46e5);box-shadow:0 0 24px rgba(99,102,241,.65);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;margin-top:-18px;border:2px solid rgba(255,255,255,.35)}
+</style></head>
 <body>
-<div class="top-bar">
-  <div class="brand">JARVIS <span class="ver">v1.1</span></div>
-  <div class="status-pill"><span class="dot"></span> ОНЛАЙН • MIC ACTIVE</div>
-</div>
-
-<div class="greet">
-  <h1>Добрый вечер, сэр.</h1>
-  <div class="sub">ПТ 27 НОЯБ. • АКТАУ • СИСТЕМА ГОТОВА</div>
-</div>
-
+<div class="top-bar"><div class="brand">JARVIS <span class="ver">v1.1</span></div><div class="status-pill"><span class="dot"></span> ОНЛАЙН • BACKGROUND</div></div>
+<div class="greet"><h1>Добрый день, сэр.</h1><div class="sub">СБ 28 НОЯБ. • АКТАУ • СИСТЕМА ГОТОВА</div></div>
 <div class="hud-area" id="homeView">
-  <div class="telem t-left">СВЯЗЬ <b>WI-FI</b><br>ЗАРЯД <b>100%</b><br>ТЕМП. <b>34°</b></div>
-  <div class="telem t-right">CPU <b>18%</b><br>RAM <b>44%</b><br>ЯДРО <b>ACTIVE</b></div>
+  <div class="telem t-left">СВЯЗЬ <b>ACTIVE</b><br>ЗАРЯД <b>100%</b><br>ТЕМП. <b>34°</b></div>
+  <div class="telem t-right">CPU <b>14%</b><br>RAM <b>41%</b><br>ЯДРО <b>PRO</b></div>
   <canvas id="coreCanvas" width="320" height="320"></canvas>
-  <div class="hud-bottom-info">
-    <div class="w-badge">АКТАУ • +6°</div>
-    <div class="wake-badge">LIVE МИКРОФОН<br>WAKE «ДЖАРВИС»</div>
-  </div>
+  <div class="hud-bottom-info"><div class="w-badge">АКТАУ • +6°</div><div class="wake-badge">ФОНО́ВЫЙ РЕЖИМ<br>WAKE «ДЖАРВИС»</div></div>
 </div>
-
 <div id="chatView"></div>
-
 <div class="center-prompt">
   <div class="state-tag" id="stateTag">ONLINE • STANDBY</div>
-  <div class="prompt-title" id="lastReply">Системы готовы. Введите команду или загрузите фото</div>
+  <div class="prompt-title" id="lastReply">Скажите «Джарвис» в любом приложении, сэр.</div>
   <div class="prompt-sub" id="subStatus">Здесь появятся запросы, ответы и статус</div>
 </div>
-
-<div class="cards" id="cardsBar">
+<div class="cards">
   <div class="card" onclick="quickCmd('Боевой протокол')"><div class="card-ico">⚡</div><div class="card-txt">Быстрые действия</div></div>
   <div class="card" onclick="quickCmd('Который час?')"><div class="card-ico">🕒</div><div class="card-txt">Рутины и время</div></div>
   <div class="card" onclick="quickCmd('Статус системы')"><div class="card-ico">📈</div><div class="card-txt">Статус системы</div></div>
   <div class="card" onclick="document.getElementById('fIn').click()"><div class="card-ico">🌐</div><div class="card-txt">Анализ фото</div></div>
 </div>
-
 <div class="prev-strip" id="prev"><img id="pImg"><span>Фото прикреплено</span><span onclick="clearImg()" style="margin-left:auto;color:#f87171;font-size:15px">✕</span></div>
-
 <div class="input-row">
   <label class="plus-btn">+<input type="file" id="fIn" accept="image/*" hidden></label>
   <input class="txt-in" id="txt" placeholder="Введите команду или вопрос...">
   <div class="plus-btn" onclick="sendText()" style="font-size:15px">➤</div>
 </div>
-
 <div class="nav">
   <div class="nav-item active" id="tabHome" onclick="switchTab('home')"><span>⌂</span><span>Главная</span></div>
   <div class="nav-item" id="tabChat" onclick="switchTab('chat')"><span>💬</span><span>Диалог</span></div>
-  <div class="core-fab" onclick="if(window.AndroidJarvis)window.AndroidJarvis.toggleMic()">🎙️</div>
-  <div class="nav-item" onclick="quickCmd('Анализ ситуации')"><span>◈</span><span>Сводка</span></div>
+  <div class="core-fab" onclick="quickCmd('Привет')">✦</div>
+  <div class="nav-item" onclick="quickCmd('Погода в Актау')"><span>◈</span><span>Погода</span></div>
   <div class="nav-item" onclick="quickCmd('Кто тебя создал?')"><span>⊞</span><span>Ядро</span></div>
 </div>
-
 <script>
-let imgB64 = "", coreMode = "idle";
-const canvas = document.getElementById('coreCanvas'), ctx = canvas.getContext('2d');
-const pts = [];
-for (let i = 0; i < 240; i++) {
-  const theta = Math.random() * Math.PI * 2, phi = Math.acos(2 * Math.random() - 1);
-  const r = Math.pow(Math.random(), 0.7) * 86;
-  pts.push({theta, phi, r, sz: 0.7 + Math.random() * 1.6, bright: Math.random() > 0.75});
-}
-let rot = 0;
-function drawCore() {
-  ctx.clearRect(0, 0, 320, 320);
-  const cx = 160, cy = 160;
-  rot += (coreMode === "speaking" ? 0.032 : 0.008);
-  const spk = coreMode === "speaking";
-
-  // 1. Внешнее голографическое свечение
-  const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 125);
-  glow.addColorStop(0, "rgba(255,255,255,0.95)");
-  glow.addColorStop(0.18, spk ? "rgba(192,132,252,0.75)" : "rgba(129,140,248,0.65)");
-  glow.addColorStop(0.5, spk ? "rgba(99,102,241,0.28)" : "rgba(59,130,246,0.22)");
-  glow.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(cx, cy, 125, 0, Math.PI * 2); ctx.fill();
-
-  // 2. Внешний контур сферы и голографическая сетка (меридианы и параллели)
-  ctx.strokeStyle = "rgba(165,180,252,0.26)";
-  ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(cx, cy, 94, 0, Math.PI * 2); ctx.stroke();
-
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(0.22);
-  ctx.strokeStyle = "rgba(147,197,253,0.16)";
-  for (let i = -2; i <= 2; i++) {
-    const ry = 94 * Math.cos(i * 0.45);
-    const yOff = 94 * Math.sin(i * 0.45);
-    ctx.beginPath(); ctx.ellipse(0, yOff, ry, ry * 0.25, 0, 0, Math.PI * 2); ctx.stroke();
-  }
-  // Вращающиеся гироскопические кольца
-  ctx.strokeStyle = spk ? "rgba(224,231,255,0.55)" : "rgba(165,180,252,0.42)";
-  ctx.lineWidth = 1.3;
-  ctx.beginPath(); ctx.ellipse(0, 0, 106, 30, rot * 0.7, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(0, 0, 32, 104, -rot * 0.5, 0, Math.PI * 2); ctx.stroke();
-
-  // Голографическое перекрестие и засечки
-  ctx.strokeStyle = "rgba(199,210,254,0.22)";
-  ctx.lineWidth = 0.8;
-  ctx.beginPath(); ctx.moveTo(-115, 0); ctx.lineTo(115, 0); ctx.moveTo(0, -115); ctx.lineTo(0, 115); ctx.stroke();
-  ctx.restore();
-
-  // 3. Внутреннее облако сияющих частиц (точек)
-  for (const p of pts) {
-    const a = p.theta + rot * (p.r < 45 ? 1.5 : 0.9);
-    const pulse = spk ? Math.sin(Date.now() * 0.018 + p.phi * 6) * 8 : 0;
-    const rad = p.r + pulse;
-    const x = cx + rad * Math.sin(p.phi) * Math.cos(a);
-    const y = cy + rad * Math.cos(p.phi);
-    const z = Math.sin(p.phi) * Math.sin(a);
-    const alpha = Math.min(1, (0.3 + (z + 1) * 0.4) * (p.bright ? 1.4 : 0.85));
-    ctx.fillStyle = p.bright ? `rgba(255,255,255,${alpha})` : `rgba(165,180,252,${alpha})`;
-    ctx.beginPath();
-    ctx.arc(x, y, p.sz * (z > 0 ? 1.15 : 0.75), 0, Math.PI * 2);
-    ctx.fill();
+let imgB64="", coreMode="idle";
+const canvas=document.getElementById('coreCanvas'), ctx=canvas.getContext('2d'), nodes=[];
+for(let lat=-60;lat<=60;lat+=20){const phi=lat*Math.PI/180;for(let lon=0;lon<360;lon+=24)nodes.push({phi,theta:lon*Math.PI/180,b:Math.random()>0.65});}
+for(let i=0;i<90;i++)nodes.push({phi:Math.acos(2*Math.random()-1)-Math.PI/2,theta:Math.random()*6.28,b:true,in:true});
+let rot=0;
+function drawCore(){
+  ctx.clearRect(0,0,320,320);const cx=160,cy=160,spk=coreMode==="speaking";rot+=spk?0.028:0.007;
+  const h=ctx.createRadialGradient(cx,cy,4,cx,cy,130);
+  h.addColorStop(0,"rgba(255,255,255,1)");h.addColorStop(0.14,"rgba(219,234,254,0.85)");h.addColorStop(0.35,spk?"rgba(129,140,248,0.5)":"rgba(59,130,246,0.42)");h.addColorStop(0.72,"rgba(30,58,138,0.18)");h.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle=h;ctx.beginPath();ctx.arc(cx,cy,130,0,6.28);ctx.fill();
+  ctx.strokeStyle="rgba(147,197,253,0.32)";ctx.lineWidth=1.1;ctx.beginPath();ctx.arc(cx,cy,94,0,6.28);ctx.stroke();
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(-0.18);ctx.strokeStyle="rgba(191,219,254,0.18)";ctx.lineWidth=0.8;
+  for(let i=-3;i<=3;i++){const a=i*0.36,rLat=94*Math.cos(a),yLat=94*Math.sin(a);ctx.beginPath();ctx.ellipse(0,yLat,rLat,rLat*0.24,0,0,6.28);ctx.stroke();}
+  for(let m=0;m<6;m++){const rx=Math.abs(94*Math.cos(rot*0.6+m*Math.PI/6));ctx.beginPath();ctx.ellipse(0,0,rx,94,0,0,6.28);ctx.stroke();}
+  ctx.strokeStyle=spk?"rgba(255,255,255,0.75)":"rgba(219,234,254,0.55)";ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(0,0,108,24,0.08,0,6.28);ctx.stroke();
+  ctx.strokeStyle="rgba(147,197,253,0.38)";ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(0,0,102,32,-0.15,0,6.28);ctx.stroke();
+  ctx.strokeStyle="rgba(219,234,254,0.28)";ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(-118,0);ctx.lineTo(118,0);ctx.moveTo(0,-118);ctx.lineTo(0,118);ctx.stroke();ctx.restore();
+  for(const n of nodes){
+    const a=n.theta+rot*(n.in?1.4:0.6),r=(n.in?48:94)+(spk?Math.sin(Date.now()*0.02+n.phi*5)*6:0);
+    const x=cx+r*Math.cos(n.phi)*Math.cos(a),y=cy+r*Math.sin(n.phi),z=Math.cos(n.phi)*Math.sin(a);
+    const al=Math.min(1,(0.28+(z+1)*0.42)*(n.b?1.35:0.7));
+    ctx.fillStyle=n.b?`rgba(255,255,255,${al})`:`rgba(191,219,254,${al})`;ctx.beginPath();ctx.arc(x,y,n.b?1.35:0.85,0,6.28);ctx.fill();
   }
   requestAnimationFrame(drawCore);
 }
 drawCore();
-
-function switchTab(t) {
-  document.getElementById('homeView').style.display = t === 'home' ? 'flex' : 'none';
-  document.getElementById('chatView').style.display = t === 'chat' ? 'flex' : 'none';
-  document.getElementById('tabHome').className = 'nav-item' + (t === 'home' ? ' active' : '');
-  document.getElementById('tabChat').className = 'nav-item' + (t === 'chat' ? ' active' : '');
-}
-document.getElementById('fIn').onchange = e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  const r = new FileReader();
-  r.onload = () => {
-    imgB64 = r.result;
-    document.getElementById('pImg').src = imgB64;
-    document.getElementById('prev').style.display = 'flex';
-  };
-  r.readAsDataURL(f);
-};
-function clearImg() {
-  imgB64 = "";
-  document.getElementById('fIn').value = "";
-  document.getElementById('prev').style.display = 'none';
-}
-function addMsg(t, c) {
-  const d = document.createElement('div');
-  d.className = 'msg ' + c;
-  d.innerText = t;
-  const b = document.getElementById('chatView');
-  b.appendChild(d);
-  b.scrollTop = b.scrollHeight;
-}
-function speakJarvis(text) {
-  coreMode = "speaking";
-  document.getElementById('stateTag').innerText = "SPEAKING";
-  document.getElementById('lastReply').innerText = text;
-  if (window.AndroidJarvis) { window.AndroidJarvis.speak(text); }
-  setTimeout(() => {
-    if (coreMode === "speaking") {
-      coreMode = "idle";
-      document.getElementById('stateTag').innerText = "ONLINE • STANDBY";
-    }
-  }, 4000);
-}
-async function processQuery(q) {
-  let low = q.toLowerCase();
-  addMsg(imgB64 ? "[Фото] " + q : q, "user");
-  document.getElementById('subStatus').innerText = "Запрос: " + q;
-  const sendImg = imgB64;
-  clearImg();
-  let reply = "";
-  if (low.includes("кем ты создан") || low.includes("кто тебя создал")) reply = "Меня создали и запрограммировали лично вы, сэр.";
-  else if (low.includes("привет") || low.includes("здравствуй") || low.includes("тут") || low.includes("на связи")) reply = "К вашим услугам, сэр.";
-  else if (low.includes("боевой") || low.includes("протокол")) reply = "Боевой протокол активирован, все системы в норме, сэр.";
-  else if (low.includes("статус") || low.includes("диагностика")) reply = "Все модули ядра работают стабильно, связь в норме, сэр.";
-  else if (low.includes("время") || low.includes("час")) reply = "Сейчас " + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + ", сэр.";
-  else {
-    document.getElementById('stateTag').innerText = "PROCESSING...";
-    try {
-      const ctrl = new AbortController();
-      setTimeout(() => ctrl.abort(), 4500);
-      const url = "https://" + "text.pollinations.ai" + "/openai";
-      const content = sendImg
-        ? [{type: "text", text: "Ты Д.Ж.А.Р.В.И.С. Ответь 1 коротким предложением на «сэр»: " + q}, {type: "image_url", image_url: {url: sendImg}}]
-        : "Ты Д.Ж.А.Р.В.И.С., ИИ Тони Старка. Ответь 1 коротким предложением на «сэр»: " + q;
-      const r = await fetch(url, {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({model: "openai", messages: [{role: "user", content}]}),
-        signal: ctrl.signal
-      });
-      if (r.ok) {
-        const j = await r.json();
-        const ans = j.choices?.[0]?.message?.content?.trim();
-        if (ans && !ans.includes("Pollinations")) reply = ans;
-      }
-    } catch (e) {}
-    if (!reply) reply = "Системы работают в штатном режиме, сэр.";
+function switchTab(t){document.getElementById('homeView').style.display=t==='home'?'flex':'none';document.getElementById('chatView').style.display=t==='chat'?'flex':'none';document.getElementById('tabHome').className='nav-item'+(t==='home'?' active':'');document.getElementById('tabChat').className='nav-item'+(t==='chat'?' active':'');}
+document.getElementById('fIn').onchange=e=>{const f=e.target.files;if(!f)return;const r=new FileReader();r.onload=()=>{imgB64=r.result;document.getElementById('pImg').src=imgB64;document.getElementById('prev').style.display='flex';};r.readAsDataURL(f);};
+function clearImg(){imgB64="";document.getElementById('fIn').value="";document.getElementById('prev').style.display='none';}
+function addMsg(t,c){const d=document.createElement('div');d.className='msg '+c;d.innerText=t;const b=document.getElementById('chatView');b.appendChild(d);b.scrollTop=b.scrollHeight;}
+function speakJarvis(text){coreMode="speaking";document.getElementById('stateTag').innerText="SPEAKING";document.getElementById('lastReply').innerText=text;if(window.AndroidJarvis)window.AndroidJarvis.speak(text);setTimeout(()=>{if(coreMode==="speaking"){coreMode="idle";document.getElementById('stateTag').innerText="ONLINE • STANDBY";}},4000);}
+async function processQuery(q){
+  let low=q.toLowerCase();addMsg(imgB64?"[Фото] "+q:q,"user");document.getElementById('subStatus').innerText="Запрос: "+q;const sendImg=imgB64;clearImg();let reply="";
+  if(low.includes("создан")||low.includes("создал"))reply="Меня создали и запрограммировали лично вы, сэр.";
+  else if(low.includes("привет")||low.includes("здравствуй"))reply="К вашим услугам, сэр.";
+  else if(low.includes("боевой")||low.includes("протокол"))reply="Боевой протокол активирован, все системы в норме, сэр.";
+  else if(low.includes("статус")||low.includes("диагностика"))reply="Все модули ядра работают стабильно, связь в норме, сэр.";
+  else if(low.includes("погода")||low.includes("актау"))reply="В Актау сейчас прохладно, около шести градусов тепла, сэр.";
+  else if(low.includes("время")||low.includes("час"))reply="Сейчас "+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+", сэр.";
+  else{
+    document.getElementById('stateTag').innerText="PROCESSING...";
+    try{
+      const ctrl=new AbortController();setTimeout(()=>ctrl.abort(),4500);
+      const r=await fetch("https://pollinations.ai"+encodeURIComponent("Ты Д.Ж.А.Р.В.И.С. Ответь 1 коротким предложением на сэр: "+q),{signal:ctrl.signal});
+      if(r.ok){const txt=await r.text();if(txt&&txt.length<250&&!txt.includes("Pollinations"))reply=txt.trim();}
+    }catch(e){}
+    if(!reply)reply="Системы работают в штатном режиме, сэр.";
   }
-  if (!reply.toLowerCase().includes("сэр")) reply = reply.replace(/[.!?]+$/, "") + ", сэр.";
-  addMsg(reply, "jarvis");
-  speakJarvis(reply);
+  if(!reply.toLowerCase().includes("сэр"))reply=reply.replace(/[.!?]+$/,"")+", сэр.";
+  addMsg(reply,"jarvis");speakJarvis(reply);
 }
-function quickCmd(c) { processQuery(c); }
-function sendText() {
-  const i = document.getElementById('txt');
-  const v = i.value.trim() || (imgB64 ? "Проанализируй это фото" : "");
-  if (!v) return;
-  i.value = "";
-  processQuery(v);
-}
-document.getElementById('txt').onkeydown = e => { if (e.key === 'Enter') sendText(); };
-</script>
-</body>
-</html>
+function quickCmd(c){processQuery(c);}
+function sendText(){const i=document.getElementById('txt'),v=i.value.trim()||(imgB64?"Проанализируй это фото":"");if(!v)return;i.value="";processQuery(v);}
+document.getElementById('txt').onkeydown=e=>{if(e.key==='Enter')sendText();};
+</script></body></html>
